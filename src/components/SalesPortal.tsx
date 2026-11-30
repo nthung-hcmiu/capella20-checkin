@@ -11,7 +11,7 @@ import { FormKhach, OThongTin, SoNguoiDiCung, docDiCungForm, docThem } from "./F
 import { che4SoCuoi, boDau, dinhDangGio, hienTien } from "@/lib/format";
 import { taoKhach, danhDauDaMoi, datThiepGiay, xacNhanKhach, guiDuyet, xoaNhap } from "@/lib/actions";
 import { DANH_XUNG, LINH_VUC, NHAN_TRUONG, PHAN_LOAI_KHACH, docDiCung, moTaDiCung, soThiep, tenGoi, thieuThongTinMoi, type ThongTinThem } from "@/lib/khach";
-import { CHUA_PHAT_HANH, DUOC_XAC_NHAN, NHAN_CANH_BAO, TRANG_THAI } from "@/lib/constants";
+import { CHUA_PHAT_HANH, DA_PHAT_HANH_VE, DUOC_XAC_NHAN, NHAN_CANH_BAO, TRANG_THAI } from "@/lib/constants";
 
 export interface SalesGuest {
   id: string;
@@ -58,6 +58,8 @@ const NHOM = [
   { key: "tatCa", nhan: "Tất cả", tt: null as string[] | null },
   { key: "nhap", nhan: "Nháp", tt: [TRANG_THAI.NHAP] as string[] },
   { key: "choDuyet", nhan: "Chờ duyệt", tt: [TRANG_THAI.CHO_DUYET] as string[] },
+  // Moi thiep da duoc BTC duyet, du da gui cho khach hay chua, da xac nhan hay chua
+  { key: "daPhatHanh", nhan: "Đã phát hành thiệp", tt: DA_PHAT_HANH_VE },
   { key: "canGui", nhan: "Cần gửi thiệp", tt: [TRANG_THAI.DA_PHAT_HANH] as string[] },
   { key: "choXN", nhan: "Chờ xác nhận", tt: [TRANG_THAI.DA_MOI] as string[] },
   { key: "daXN", nhan: "Đã xác nhận", tt: [TRANG_THAI.THAM_DU, TRANG_THAI.KHONG_THAM_DU, TRANG_THAI.DA_CHECKIN, TRANG_THAI.VANG_MAT] as string[] },
