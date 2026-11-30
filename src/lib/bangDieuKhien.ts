@@ -4,6 +4,7 @@ import { prisma } from "./db";
 import { locXem, type NguoiDung } from "./auth";
 import { CHIEM_QUOTA, CHISO as CHISO_CHUNG, DA_PHAT_HANH_VE, TRANG_THAI } from "./constants";
 import { cong, rong, tongHopTheoVenue } from "./kpi";
+import { laNoiBoCapella } from "./congTy";
 import { taiBoKhop } from "./lichSu";
 
 const PIPELINE = DA_PHAT_HANH_VE;
@@ -69,8 +70,17 @@ export async function tinhBangDieuKhien(u: NguoiDung) {
   const soCho = demTrangThai[TRANG_THAI.CHO_DUYET] || 0;
 
   const soLieu = tongHopTheoVenue(guests);
+  // Holdings tach thanh 2 dong: Khach va Nhan su noi bo (cong ty Capella Holdings). KPI cua Holdings dat o dong Khach.
   const dongVenue = venues
-    .map((v) => ({ v, r: soLieu.get(v.id) || rong() }))
+    .flatMap((v) => {
+      if (v.code !== "BOD") return [{ khoa: v.id, v, r: soLieu.get(v.id) || rong(), nhan: null as string | null, coMucTieu: true }];
+      const cua = guests.filter((g) => g.venueId === v.id);
+      const tinh = (noiBo: boolean) => tongHopTheoVenue(cua.filter((g) => laNoiBoCapella(g.congTy) === noiBo)).get(v.id) || rong();
+      return [
+        { khoa: `${v.id}-khach`, v, r: tinh(false), nhan: "Khách" as string | null, coMucTieu: true },
+        { khoa: `${v.id}-noi-bo`, v, r: tinh(true), nhan: "Nhân sự nội bộ" as string | null, coMucTieu: false },
+      ];
+    })
     .filter(({ v, r }) => v.quota > 0 || r.soKhach > 0);
   const tongVenue = dongVenue.reduce((t, { r }) => cong(t, r), rong());
 

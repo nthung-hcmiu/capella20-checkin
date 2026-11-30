@@ -136,31 +136,23 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
     kpi("Doanh thu dự kiến", dinhDangTien(tongVenue.doanhThu), `cam kết ${dinhDangTien(camKet)} · đạt ${pt(tongVenue.doanhThu, camKet)}`),
   ];
 
-  const noiBo = (r: { soKhach: number; thiepGiay: number }, dam = false): TableCell => ({
-    stack: [
-      { text: so(r.thiepGiay), bold: dam },
-      ...(r.soKhach > r.thiepGiay ? [{ text: `${so(r.soKhach - r.thiepGiay)} nội bộ không cần`, fontSize: 7, color: MAU.nhat }] : []),
-    ],
-    alignment: "right",
-  });
   const bangVenue: ContentTable = {
     table: {
       headerRows: 1,
       dontBreakRows: true,
-      widths: ["*", 58, 46, 46, 26, 32, 28, 36, 30, 48],
+      widths: ["*", 64, 50, 50, 30, 36, 32, 40, 34],
       body: [
-        [dau("Venue"), dau("Doanh thu dự kiến", true), dau("Số công ty", true), dau("Số thiệp", true), dau("Thiệp VIP", true), dau("Xác nhận", true), dau("Không dự", true), dau("Chưa xác nhận", true), dau("Check in", true), dau("Thiệp giấy", true)],
-        ...d.dongVenue.map(({ v, r }) => [
-          { stack: [{ text: v.ten }, { text: `${v.rangeStart} đến ${v.rangeEnd}`, fontSize: 7, color: MAU.nhat }] },
-          soSanh(r.doanhThu, v.doanhThuCamKet, true),
-          soSanh(r.soCongTy, v.mucTieuCongTy),
-          soSanh(r.soKhach, v.quota),
+        [dau("Venue"), dau("Doanh thu dự kiến", true), dau("Số công ty", true), dau("Số thiệp", true), dau("Thiệp VIP", true), dau("Xác nhận", true), dau("Không dự", true), dau("Chưa xác nhận", true), dau("Check in", true)],
+        ...d.dongVenue.map(({ v, r, nhan, coMucTieu }) => [
+          { stack: [{ text: nhan ? `${v.ten}: ${nhan}` : v.ten }, { text: coMucTieu ? `${v.rangeStart} đến ${v.rangeEnd}` : "công ty Capella Holdings, không tính KPI", fontSize: 7, color: MAU.nhat }] },
+          soSanh(r.doanhThu, coMucTieu ? v.doanhThuCamKet : 0, true),
+          soSanh(r.soCongTy, coMucTieu ? v.mucTieuCongTy : 0),
+          soSanh(r.soKhach, coMucTieu ? v.quota : 0),
           oSo(r.thiepVip),
           oSo(r.xacNhan),
           oSo(r.khongDu),
           oSo(r.chuaXacNhan),
           oSo(r.checkin),
-          noiBo(r),
         ]),
         [
           { text: "Tổng", bold: true },
@@ -172,11 +164,10 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
           oSo(tongVenue.khongDu, { bold: true }),
           oSo(tongVenue.chuaXacNhan, { bold: true }),
           oSo(tongVenue.checkin, { bold: true }),
-          noiBo(tongVenue, true),
         ],
       ],
     },
-    layout: { ...KE_BANG, paddingLeft: () => 3, paddingRight: () => 3 },
+    layout: { ...KE_BANG, paddingLeft: () => 4, paddingRight: () => 4 },
     fontSize: 8,
   };
 
@@ -319,7 +310,7 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
 
       muc(
         "Theo venue",
-        "Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy. Thiệp giấy bằng số thiệp trừ khách nội bộ (công ty Capella Holdings). Số thiệp VIP nằm trong Số thiệp. Xác nhận, Không dự và Chưa xác nhận đếm theo người, chỉ tính trên thiệp đã phát hành."
+        "Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy. Holdings tách làm hai dòng: Khách (tính KPI) và Nhân sự nội bộ (công ty Capella Holdings). Số thiệp VIP nằm trong Số thiệp. Xác nhận, Không dự và Chưa xác nhận đếm theo người, chỉ tính trên thiệp đã phát hành."
       ),
       bangVenue,
       ...(d.soKhongHieuLuc > 0

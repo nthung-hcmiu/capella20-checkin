@@ -217,7 +217,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
               Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy.
             </p>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Số thiệp: mỗi khách một thiệp, kể cả khách đi kèm. Thiệp giấy: bằng số thiệp trừ khách nội bộ (công ty Capella Holdings), nhóm này chỉ dùng thiệp online.
+              Số thiệp: mỗi khách một thiệp, kể cả khách đi kèm. Holdings tách làm hai dòng: Khách (tính KPI) và Nhân sự nội bộ (công ty Capella Holdings).
             </p>
             <p className="mt-0.5 text-xs text-ink-muted">
               Số thiệp VIP nằm trong Số thiệp. Xác nhận, Không dự và Chưa xác nhận đếm theo người, chỉ tính trên thiệp đã phát hành; thiệp nháp và chờ duyệt chưa nằm trong ba cột này.
@@ -247,32 +247,30 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
                 <th className="px-3 py-3 text-right font-medium">Xác nhận</th>
                 <th className="px-3 py-3 text-right font-medium">Không dự</th>
                 <th className="px-3 py-3 text-right font-medium">Chưa xác nhận</th>
-                <th className="px-3 py-3 text-right font-medium">Check in</th>
-                <th className="px-6 py-3 text-right font-medium">Thiệp giấy</th>
+                <th className="px-6 py-3 text-right font-medium">Check in</th>
               </tr>
             </thead>
             <tbody>
-              {dongVenue.map(({ v, r }) => (
-                <tr key={v.id} className="border-t border-ivory-deep">
+              {dongVenue.map(({ khoa, v, r, nhan, coMucTieu }) => (
+                <tr key={khoa} className="border-t border-ivory-deep">
                   <td className="px-6 py-3">
                     <span className="inline-flex items-center gap-2">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: v.mauSac }} />
                       {v.ten}
+                      {nhan ? `: ${nhan}` : ""}
                     </span>
-                    <div className="pl-[18px] text-[11px] text-ink-muted">{v.rangeStart} đến {v.rangeEnd}</div>
+                    <div className="pl-[18px] text-[11px] text-ink-muted">
+                      {coMucTieu ? `${v.rangeStart} đến ${v.rangeEnd}` : "công ty Capella Holdings, không tính KPI"}
+                    </div>
                   </td>
-                  <OSoSanh thucTe={r.doanhThu} mucTieu={v.doanhThuCamKet} tien />
-                  <OSoSanh thucTe={r.soCongTy} mucTieu={v.mucTieuCongTy} />
-                  <OSoSanh thucTe={r.soKhach} mucTieu={v.quota} />
+                  <OSoSanh thucTe={r.doanhThu} mucTieu={coMucTieu ? v.doanhThuCamKet : 0} tien />
+                  <OSoSanh thucTe={r.soCongTy} mucTieu={coMucTieu ? v.mucTieuCongTy : 0} />
+                  <OSoSanh thucTe={r.soKhach} mucTieu={coMucTieu ? v.quota : 0} />
                   <td className="px-3 py-3 text-right">{r.thiepVip}</td>
                   <td className="px-3 py-3 text-right">{r.xacNhan}</td>
                   <td className="px-3 py-3 text-right">{r.khongDu}</td>
                   <td className="px-3 py-3 text-right">{r.chuaXacNhan}</td>
-                  <td className="px-3 py-3 text-right">{r.checkin}</td>
-                  <td className="px-6 py-3 text-right">
-                    {r.thiepGiay}
-                    {r.soKhach > r.thiepGiay && <div className="text-[11px] text-ink-muted">{r.soKhach - r.thiepGiay} nội bộ không cần</div>}
-                  </td>
+                  <td className="px-6 py-3 text-right">{r.checkin}</td>
                 </tr>
               ))}
               <tr className="border-t border-ivory-deep bg-ivory/50 font-medium">
@@ -284,13 +282,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
                 <td className="px-3 py-3 text-right">{tongVenue.xacNhan}</td>
                 <td className="px-3 py-3 text-right">{tongVenue.khongDu}</td>
                 <td className="px-3 py-3 text-right">{tongVenue.chuaXacNhan}</td>
-                <td className="px-3 py-3 text-right">{tongVenue.checkin}</td>
-                <td className="px-6 py-3 text-right">
-                  {tongVenue.thiepGiay}
-                  {tongVenue.soKhach > tongVenue.thiepGiay && (
-                    <div className="text-[11px] font-normal text-ink-muted">{tongVenue.soKhach - tongVenue.thiepGiay} nội bộ không cần</div>
-                  )}
-                </td>
+                <td className="px-6 py-3 text-right">{tongVenue.checkin}</td>
               </tr>
             </tbody>
           </table>
