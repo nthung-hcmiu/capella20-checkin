@@ -99,7 +99,7 @@ export const KET_QUA_CHECKIN = {
   THANH_CONG: "THANH_CONG",
   TRUNG_LAP: "TRUNG_LAP",
   KHONG_HOP_LE: "KHONG_HOP_LE",
-  // Luot check in thanh cong da bi BTC bo (check in nham): giu lai trong nhat ky nhung khong con tinh la mot luot
+  // Luot check in thanh cong da bi Quan tri bo (check in nham): giu lai trong nhat ky nhung khong con tinh la mot luot
   DA_HOAN: "DA_HOAN",
 } as const;
 

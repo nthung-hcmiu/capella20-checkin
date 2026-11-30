@@ -514,8 +514,9 @@ function Dong({
                     Trả về nháp
                   </button>
                 )}
-                {/* Check in nham: dua thiep ve trang thai truoc khi check in */}
-                {g.trangThai === TRANG_THAI.DA_CHECKIN &&
+                {/* Check in nham: dua thiep ve trang thai truoc khi check in. Chi Quan tri */}
+                {quanTri &&
+                  g.trangThai === TRANG_THAI.DA_CHECKIN &&
                   (xacNhanBoCI ? (
                     <button
                       className="rounded-full bg-wine px-3.5 py-1.5 text-xs text-white"

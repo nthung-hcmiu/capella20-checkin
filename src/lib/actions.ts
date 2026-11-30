@@ -242,12 +242,13 @@ export async function chotVangMat(): Promise<KetQua> {
   return { ok: true, thongBao: `Đã chuyển ${r.count} khách Tham dự chưa check in sang Vắng mặt.` };
 }
 
-// BTC bo check in nham: thiep ve lai trang thai truoc khi check in, khach den thi check in lai binh thuong.
+// Bo check in nham, chi Quan tri duoc lam: thiep ve lai trang thai truoc khi check in, khach den thi check in lai binh thuong.
 // Nhat ky check in van giu, cac luot thanh cong cua thiep nay doi thanh "da bo" de khong con tinh vao so luot.
 export async function boCheckin(id: string): Promise<KetQua> {
   const u = await batBuocQuyen(["ADMIN"]);
-  const g = await prisma.guest.findFirst({ where: { id, ...locPhamVi(u) } });
-  if (!g) return { ok: false, thongBao: KHONG_QUYEN_KHACH };
+  if (!u.quanTri) return { ok: false, thongBao: "Chỉ Quản trị được bỏ check in." };
+  const g = await prisma.guest.findUnique({ where: { id } });
+  if (!g) return { ok: false, thongBao: "Không tìm thấy khách." };
   if (g.trangThai !== TRANG_THAI.DA_CHECKIN) return { ok: false, thongBao: "Khách này chưa check in." };
   // Trang thai truoc khi check in khong duoc luu, suy ra tu so nguoi da xac nhan
   const ve =

@@ -58,7 +58,7 @@ export default async function GiamSatPage({ searchParams }: { searchParams: { la
   };
   for (const ten of LAN_CHECKIN) layLan(ten);
   for (const x of logs) {
-    // Luot da bi BTC bo (check in nham) khong tinh vao so lieu cua lan
+    // Luot da bi Quan tri bo (check in nham) khong tinh vao so lieu cua lan
     if (x.ketQua === KET_QUA_CHECKIN.DA_HOAN) continue;
     const l = layLan(x.lan || "Chưa chọn làn");
     if (x.ketQua === KET_QUA_CHECKIN.THANH_CONG) {
@@ -82,7 +82,7 @@ export default async function GiamSatPage({ searchParams }: { searchParams: { la
     THANH_CONG: { nhan: "Thành công", lop: "bg-sage/15 text-sage" },
     TRUNG_LAP: { nhan: "Đã check in rồi", lop: "bg-[#f4e4c6] text-[#8a6d2f]" },
     KHONG_HOP_LE: { nhan: "Không hợp lệ", lop: "bg-wine/10 text-wine" },
-    DA_HOAN: { nhan: "BTC đã bỏ check in", lop: "bg-ivory-deep text-ink-soft" },
+    DA_HOAN: { nhan: "Quản trị đã bỏ check in", lop: "bg-ivory-deep text-ink-soft" },
   };
 
   return (
