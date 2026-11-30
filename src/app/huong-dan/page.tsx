@@ -36,6 +36,7 @@ const HUONG_DAN: VaiTro[] = [
         buoc: [
           ["Đánh thức hệ thống", "15 phút trước giờ đón khách, mở trang /api/health một lần."],
           ["Theo dõi cửa", "Bảng điều khiển cập nhật số thiệp đã check in theo thời gian thực, tách QR và thủ công."],
+          ["Bỏ check in nhầm", "Lễ tân check in nhầm khách: Danh sách khách > tìm và bấm vào khách > Bỏ check in > bấm lần nữa để xác nhận. Thiệp về trạng thái trước khi check in (Tham dự, Đã mời...), số người đến và giờ check in được xóa, khách đến thì check in lại bình thường. Lượt check in nhầm vẫn nằm trong nhật ký nhưng không còn tính vào số lượt."],
         ],
       },
       {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { StatusBadge } from "./StatusBadge";
 import { DUOC_XAC_NHAN, NHAN_CANH_BAO, NHAN_TRANG_THAI, TRANG_THAI } from "@/lib/constants";
 import { che4SoCuoi, boDau, dinhDangGio, hienTien } from "@/lib/format";
-import { taoKhach, datThiepGiay, xacNhanKhach, guiDuyet, danhDauDaMoi, huyKhach, duyetKhach, xoaKhach, traVeNhap, datVip } from "@/lib/actions";
+import { taoKhach, datThiepGiay, xacNhanKhach, guiDuyet, danhDauDaMoi, huyKhach, duyetKhach, xoaKhach, traVeNhap, datVip, boCheckin } from "@/lib/actions";
 import { NHAN_TRUONG, TRUONG_CHU, docDiCung, moTaDiCung, soThiep, tenGoi, thieuThongTinMoi, type ThongTinThem } from "@/lib/khach";
 import { ChipLichSu } from "./ChipLichSu";
 import { HopChon, HopChonTatCa, ThanhHangLoat } from "./ThanhHangLoat";
@@ -320,6 +320,7 @@ function Dong({
   const [mo, setMo] = useState(false);
   const [sua, setSua] = useState(false);
   const [xacNhanXoa, setXacNhanXoa] = useState(false);
+  const [xacNhanBoCI, setXacNhanBoCI] = useState(false);
   const [soXN, setSoXN] = useState(g.soNguoiXacNhan || g.soNguoiMoi);
   const [tb, setTb] = useState<string | null>(null);
 
@@ -331,6 +332,7 @@ function Dong({
   const batTat = () => {
     setMo((v) => !v);
     setXacNhanXoa(false);
+    setXacNhanBoCI(false);
     setSua(false);
     setTb(null);
   };
@@ -512,6 +514,28 @@ function Dong({
                     Trả về nháp
                   </button>
                 )}
+                {/* Check in nham: dua thiep ve trang thai truoc khi check in */}
+                {g.trangThai === TRANG_THAI.DA_CHECKIN &&
+                  (xacNhanBoCI ? (
+                    <button
+                      className="rounded-full bg-wine px-3.5 py-1.5 text-xs text-white"
+                      disabled={pending}
+                      onClick={() => {
+                        setXacNhanBoCI(false);
+                        act(() => boCheckin(g.id));
+                      }}
+                    >
+                      Bấm lần nữa để bỏ check in
+                    </button>
+                  ) : (
+                    <button
+                      className="rounded-full border border-wine/30 px-3.5 py-1.5 text-xs text-wine hover:bg-wine/5"
+                      title="Dùng khi lễ tân check in nhầm. Thiệp về trạng thái trước khi check in, khách đến thì check in lại bình thường."
+                      onClick={() => setXacNhanBoCI(true)}
+                    >
+                      Bỏ check in
+                    </button>
+                  ))}
                 {g.trangThai !== TRANG_THAI.DA_HUY && g.trangThai !== TRANG_THAI.DA_CHECKIN && (
                   <button
                     className="rounded-full border border-wine/30 px-3.5 py-1.5 text-xs text-wine hover:bg-wine/5"
