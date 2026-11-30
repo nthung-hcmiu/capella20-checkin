@@ -25,6 +25,7 @@
     "@prisma/client": "5.22.0",
     "jsqr": "1.4.0",
     "next": "14.2.15",
+    "pdfmake": "0.2.20",
     "qrcode": "1.5.4",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@types/node": "20.14.9",
+    "@types/pdfmake": "0.2.11",
     "@types/qrcode": "1.5.5",
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",

@@ -28,6 +28,7 @@ const HUONG_DAN: VaiTro[] = [
           ["Khách năm trước", "Dữ liệu > Danh sách khách năm trước: tải file check in từng năm (2024, 2025...). File nhiều sheet thì app gộp và bỏ trùng, sheet khác cấu trúc được bỏ chọn sẵn. Sau đó mỗi khách có nhãn: đã đến, mời không đến, cùng công ty, hoặc khách mới. Bảng điều khiển so sánh từng năm (2024, 2025...) trong cùng một bảng: được mời, đã đến, năm nay mời lại, đã đến mà năm nay chưa mời."],
           ["In nhãn thiệp giấy", "Thiệp giấy chỉ ghi số thứ tự, không có mã QR. Nhãn dán ngoài thiệp ghi Kính gửi, tên, chức vụ, công ty, địa chỉ, số điện thoại và số thứ tự thiệp ở góc dưới bên phải. Chọn loại giấy lúc in: Tomy No. 100 (tờ A5, 8 nhãn 96 x 37 mm) hoặc Tomy No. 136 (tờ A4, 24 nhãn 70 x 35 mm). Danh sách khách > In nhãn thiệp giấy để in theo venue, sales hoặc chỉ thiệp giấy chưa gửi; hoặc tick chọn khách rồi bấm In nhãn thiệp giấy trên thanh thao tác."],
           ["Theo dõi", "Bảng điều khiển: doanh thu dự kiến, số công ty, số khách theo venue so với KPI. Quota và KPI venue: số thiệp còn lại, mục tiêu từng venue."],
+          ["Xuất báo cáo PDF", "Bảng điều khiển > Xuất báo cáo PDF: tải một file PDF gồm mọi bảng của trang (chỉ số chính, theo venue, phân bổ trạng thái, đối soát, so với năm trước). Đầu báo cáo và chân mỗi trang ghi thời gian xuất theo giờ Việt Nam. BTC được giao venue thì báo cáo chỉ gồm các venue đó."],
         ],
       },
       {
