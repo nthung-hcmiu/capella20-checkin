@@ -66,6 +66,39 @@ export function chiaBaNhom(g: KhachKpi): { xacNhan: number; khongDu: number; chu
   }
 }
 
+// Tinh trang xac nhan cua ca danh sach, dem theo nguoi. Day la bo so duy nhat dung cho bieu do, bang venue va bao cao:
+// tong = xacNhan + khongDu + chuaXacNhan (khong tinh thiep da huy).
+export interface TinhTrangXacNhan {
+  tong: number;
+  xacNhan: number; // nguoi da xac nhan se tham du
+  checkin: number; // trong so do, da check in
+  khongDu: number;
+  chuaXacNhan: number;
+  // Chua xac nhan dang o buoc nao
+  chua: { nhap: number; choDuyet: number; chuaGui: number; choTraLoi: number };
+  daHuy: number;
+}
+export function demTinhTrang(guests: KhachKpi[]): TinhTrangXacNhan {
+  const t: TinhTrangXacNhan = { tong: 0, xacNhan: 0, checkin: 0, khongDu: 0, chuaXacNhan: 0, chua: { nhap: 0, choDuyet: 0, chuaGui: 0, choTraLoi: 0 }, daHuy: 0 };
+  for (const g of guests) {
+    if (g.trangThai === TRANG_THAI.DA_HUY) {
+      t.daHuy += g.soNguoiMoi;
+      continue;
+    }
+    const c = chiaBaNhom(g);
+    t.tong += g.soNguoiMoi;
+    t.xacNhan += c.xacNhan;
+    t.khongDu += c.khongDu;
+    t.chuaXacNhan += c.chuaXacNhan;
+    if (g.trangThai === TRANG_THAI.DA_CHECKIN) t.checkin += g.soNguoiDen ?? g.soNguoiXacNhan ?? g.soNguoiMoi;
+    if (g.trangThai === TRANG_THAI.NHAP) t.chua.nhap += c.chuaXacNhan;
+    else if (g.trangThai === TRANG_THAI.CHO_DUYET) t.chua.choDuyet += c.chuaXacNhan;
+    else if (g.trangThai === TRANG_THAI.DA_PHAT_HANH) t.chua.chuaGui += c.chuaXacNhan;
+    else t.chua.choTraLoi += c.chuaXacNhan; // da gui thiep, hoac khach di kem tren thiep da co nguoi xac nhan
+  }
+  return t;
+}
+
 export function rong(): SoLieuVenue {
   return { thiep: 0, thiepGiay: 0, soCongTy: 0, soKhach: 0, doanhThu: 0, xacNhan: 0, checkin: 0, tongThiep: 0, thiepVip: 0, khongDu: 0, chuaXacNhan: 0 };
 }

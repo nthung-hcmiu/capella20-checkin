@@ -3,14 +3,14 @@
 import { prisma } from "./db";
 import { locXem, type NguoiDung } from "./auth";
 import { CHIEM_QUOTA, CHISO as CHISO_CHUNG, DA_PHAT_HANH_VE, TRANG_THAI } from "./constants";
-import { chiaBaNhom, cong, rong, tongHopTheoVenue } from "./kpi";
+import { cong, demTinhTrang, rong, tongHopTheoVenue } from "./kpi";
 import { laNoiBoCapella } from "./congTy";
 import { taiBoKhop } from "./lichSu";
 
 const PIPELINE = DA_PHAT_HANH_VE;
 
 function soNguoi(g: { soNguoiXacNhan: number | null; soNguoiMoi: number }) {
-  return g.soNguoiXacNhan ?? g.soNguoiMoi;
+  return Math.min(g.soNguoiMoi, g.soNguoiXacNhan ?? g.soNguoiMoi);
 }
 
 export async function tinhBangDieuKhien(u: NguoiDung) {
@@ -29,9 +29,8 @@ export async function tinhBangDieuKhien(u: NguoiDung) {
     : CHISO_CHUNG;
 
   // Moi khach mot thiep: moi con so deu dem theo thiep (so nguoi duoc moi, ke ca khach di kem)
-  const demTrangThai: Record<string, number> = {};
-  for (const g of guests) demTrangThai[g.trangThai] = (demTrangThai[g.trangThai] || 0) + g.soNguoiMoi;
-  const tongThiep = guests.reduce((s, g) => s + g.soNguoiMoi, 0);
+  // Bo so duy nhat theo nguoi cho o chi so, bieu do, bang venue va bao cao: tong = xac nhan + khong du + chua xac nhan
+  const tinhTrang = demTinhTrang(guests);
 
   // Nguoi da co ve con hieu luc (khong tinh khong tham du, vang mat)
   const nguoiPhatHanh = guests
@@ -39,19 +38,8 @@ export async function tinhBangDieuKhien(u: NguoiDung) {
     .reduce((s, g) => s + g.soNguoiMoi, 0);
   // Da xac nhan se tham du. Khach vang mat (sau khi chot) van la khach da xac nhan, de ty le den khong bi thanh 100%
   const DA_XAC_NHAN: string[] = [TRANG_THAI.THAM_DU, TRANG_THAI.DA_CHECKIN, TRANG_THAI.VANG_MAT];
-  const daXacNhanKhach = guests.filter((g) => DA_XAC_NHAN.includes(g.trangThai));
-  const nguoiXacNhan = daXacNhanKhach.reduce((s, g) => s + soNguoi(g), 0);
-  // Tren cac thiep da xac nhan (trang thai Tham du, Da check in, Vang mat): bao nhieu nguoi thuc su xac nhan,
-  // bao nhieu nguoi cung thiep bao khong du hoac chua tra loi. Giai thich vi sao so thiep "Tham du" lon hon so "Xac nhan".
-  const trongThiepXacNhan = daXacNhanKhach.reduce(
-    (t, g) => {
-      const c = chiaBaNhom(g);
-      return { thiep: t.thiep + g.soNguoiMoi, xacNhan: t.xacNhan + c.xacNhan, khongDu: t.khongDu + c.khongDu, chua: t.chua + c.chuaXacNhan };
-    },
-    { thiep: 0, xacNhan: 0, khongDu: 0, chua: 0 }
-  );
-  const daCheckin = guests.filter((g) => g.trangThai === TRANG_THAI.DA_CHECKIN);
-  const nguoiCheckin = daCheckin.reduce((s, g) => s + (g.soNguoiDen ?? soNguoi(g)), 0);
+  const nguoiXacNhan = tinhTrang.xacNhan;
+  const nguoiCheckin = tinhTrang.checkin;
 
   // Doi soat nhu sheet Reconcile: dang ky (xac nhan) so voi thuc te check in
   const cachCheckin = await prisma.checkinLog.groupBy({ by: ["cach"], where: { ketQua: "THANH_CONG" }, _count: { _all: true } });
@@ -76,7 +64,7 @@ export async function tinhBangDieuKhien(u: NguoiDung) {
   // Xep theo nganh hang (truong Linh vuc cua khach)
   const theoNganh = doiSoat((g) => g.linhVuc || "");
   const theoSales = doiSoat((g) => g.salesOwner);
-  const soCho = demTrangThai[TRANG_THAI.CHO_DUYET] || 0;
+  const soCho = tinhTrang.chua.choDuyet;
 
   const soLieu = tongHopTheoVenue(guests);
   // Holdings tach thanh 2 dong: Khach va Nhan su noi bo (cong ty Capella Holdings). KPI cua Holdings dat o dong Khach.
@@ -94,20 +82,9 @@ export async function tinhBangDieuKhien(u: NguoiDung) {
   const tongVenue = dongVenue.reduce((t, { r }) => cong(t, r), rong());
 
   const tiLeXacNhan = Math.min(100, Math.round((nguoiXacNhan / CHISO.nguongXacNhan) * 100));
-  // Doi chieu hai con so hay bi hoi: "thiep trong he thong" dem moi trang thai, con bang venue chi dem thiep con hieu luc
-  // (khong tinh khach da bao khong tham du, vang mat, da huy vi cac thiep nay khong con chiem quota)
-  const khongHieuLuc = ([
-    [TRANG_THAI.KHONG_THAM_DU, "không tham dự"],
-    [TRANG_THAI.VANG_MAT, "vắng mặt"],
-    [TRANG_THAI.DA_HUY, "đã hủy"],
-  ] as const)
-    .map(([k, nhan]) => ({ nhan, so: demTrangThai[k] || 0 }))
-    .filter((x) => x.so > 0);
-  const soKhongHieuLuc = khongHieuLuc.reduce((t, x) => t + x.so, 0);
-
   return {
-    venues, CHISO, demTrangThai, tongThiep, nguoiPhatHanh, nguoiXacNhan, nguoiCheckin, soQR, soThuCong, theoNganh, theoSales, soCho,
-    dongVenue, tongVenue, tiLeXacNhan, khongHieuLuc, soKhongHieuLuc, tkNamTruoc, coCau, trongThiepXacNhan,
+    venues, CHISO, nguoiPhatHanh, nguoiXacNhan, nguoiCheckin, soQR, soThuCong, theoNganh, theoSales, soCho,
+    dongVenue, tongVenue, tiLeXacNhan, tkNamTruoc, coCau, tinhTrang,
   };
 }
 export type BangDieuKhien = Awaited<ReturnType<typeof tinhBangDieuKhien>>;

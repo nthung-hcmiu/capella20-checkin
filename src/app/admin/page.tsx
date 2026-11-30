@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { yeuCauTrang } from "@/lib/auth";
-import { NHAN_TRANG_THAI, MAU_TRANG_THAI, TRANG_THAI } from "@/lib/constants";
 import { dinhDangTien } from "@/lib/format";
 import { tinhBangDieuKhien } from "@/lib/bangDieuKhien";
+import { TinhTrangXacNhan } from "@/components/TinhTrangXacNhan";
 import { StatusBadge } from "@/components/StatusBadge";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +11,8 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
   const u = await yeuCauTrang(["ADMIN"], "/admin");
   // Cach tinh nam o lib/bangDieuKhien.ts, dung chung voi ban bao cao PDF
   const {
-    venues, CHISO, demTrangThai, tongThiep, nguoiPhatHanh, nguoiXacNhan, nguoiCheckin, soQR, soThuCong, theoNganh, theoSales, soCho,
-    dongVenue, tongVenue, tiLeXacNhan, khongHieuLuc, soKhongHieuLuc, tkNamTruoc, coCau, trongThiepXacNhan,
+    venues, CHISO, nguoiPhatHanh, nguoiXacNhan, nguoiCheckin, soQR, soThuCong, theoNganh, theoSales, soCho,
+    dongVenue, tongVenue, tiLeXacNhan, tkNamTruoc, coCau, tinhTrang,
   } = await tinhBangDieuKhien(u);
 
   return (
@@ -36,7 +36,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
       {/* KPI chinh */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Kpi
-          nhan="Thiệp đã xác nhận"
+          nhan="Xác nhận tham dự"
           so={nguoiXacNhan}
           phu={`ngưỡng ${CHISO.nguongXacNhan} thiệp`}
           tiLe={tiLeXacNhan}
@@ -48,7 +48,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
           phu={`mục tiêu ${CHISO.tongKhachMucTieu} thiệp`}
           tiLe={Math.min(100, Math.round((nguoiPhatHanh / CHISO.tongKhachMucTieu) * 100))}
         />
-        <Kpi nhan="Thiệp đã check in" so={nguoiCheckin} phu={`trên ${nguoiXacNhan} thiệp đã xác nhận`} />
+        <Kpi nhan="Thiệp đã check in" so={nguoiCheckin} phu={`trên ${nguoiXacNhan} xác nhận tham dự`} />
         <Kpi nhan="Thiệp chờ BTC duyệt" so={soCho} phu="sales đã gửi, BTC chưa duyệt" canhBao={soCho > 0} />
         <Kpi
           nhan="Công ty được mời"
@@ -178,48 +178,9 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
         </div>
       </div>
 
-      {/* Phan bo trang thai */}
+      {/* Tinh trang xac nhan: dem theo nguoi, trung voi cac cot cua bang Theo venue */}
       <div className="card p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg text-ink">Phân bổ theo trạng thái</h2>
-          <span className="text-right text-xs text-ink-muted">
-            {tongThiep.toLocaleString("vi-VN")} thiệp trong hệ thống
-            {soKhongHieuLuc > 0 ? `, trong đó ${(tongThiep - soKhongHieuLuc).toLocaleString("vi-VN")} còn hiệu lực` : ""}
-          </span>
-        </div>
-        <div className="mt-4 space-y-2.5">
-          {Object.keys(NHAN_TRANG_THAI)
-            .filter((k) => demTrangThai[k])
-            .sort((a, b) => demTrangThai[b] - demTrangThai[a])
-            .map((k) => {
-              const n = demTrangThai[k];
-              const pct = tongThiep ? Math.round((n / tongThiep) * 100) : 0;
-              const mau = MAU_TRANG_THAI[k];
-              return (
-                <div key={k} className="flex items-center gap-3">
-                  <div className="w-28 shrink-0 text-xs text-ink-soft">{NHAN_TRANG_THAI[k]}</div>
-                  <div className="h-5 flex-1 overflow-hidden rounded-full bg-ivory-deep">
-                    <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: mau.text === "#ffffff" ? mau.bg : mau.text }} />
-                  </div>
-                  <div className="w-10 shrink-0 text-right text-xs font-medium text-ink">{n}</div>
-                </div>
-              );
-            })}
-        </div>
-        {/* Thiep 2 nguoi moi co 1 nguoi xac nhan van nam tron o trang thai Tham du, nen so nay lon hon cot Xac nhan cua bang venue */}
-        <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-          Biểu đồ này đếm theo trạng thái của cả thiệp, tính đủ số người trên thiệp.
-          {trongThiepXacNhan.thiep > trongThiepXacNhan.xacNhan && (
-            <>
-              {" "}
-              {trongThiepXacNhan.thiep.toLocaleString("vi-VN")} thiệp đã xác nhận (Tham dự, Đã check in, Vắng mặt) gồm{" "}
-              <b className="font-medium text-ink-soft">{trongThiepXacNhan.xacNhan.toLocaleString("vi-VN")} người xác nhận sẽ dự</b> (bằng cột Xác nhận ở bảng Theo venue)
-              {trongThiepXacNhan.khongDu > 0 ? `, ${trongThiepXacNhan.khongDu.toLocaleString("vi-VN")} người cùng thiệp báo không dự` : ""}
-              {trongThiepXacNhan.chua > 0 ? `, ${trongThiepXacNhan.chua.toLocaleString("vi-VN")} người cùng thiệp chưa trả lời` : ""}. Đó là các thiệp mời 2 người mà mới một
-              người xác nhận.
-            </>
-          )}
-        </p>
+        <TinhTrangXacNhan t={tinhTrang} />
       </div>
 
       {/* Theo venue */}
@@ -228,22 +189,8 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
           <div>
             <h2 className="font-display text-lg text-ink">Theo venue</h2>
             <p className="text-xs text-ink-muted">
-              Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy.
+              Đếm theo người: mỗi khách một thiệp, kể cả khách đi kèm. Số thiệp = Xác nhận + Không dự + Chưa xác nhận.
             </p>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Số thiệp: mọi thiệp chưa hủy, mỗi khách một thiệp kể cả khách đi kèm. Số thiệp VIP nằm trong Số thiệp. Holdings tách làm hai dòng: Khách (tính KPI) và
-              Nhân sự nội bộ (công ty Capella Holdings).
-            </p>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              <b className="font-medium text-ink-soft">Xác nhận + Không dự + Chưa xác nhận = Số thiệp.</b> Xác nhận là khách sẽ tham dự. Chưa xác nhận gồm cả thiệp nháp và
-              chờ duyệt. Dòng quota dưới Số thiệp chỉ tính thiệp còn giữ chỗ, không tính khách đã báo không dự.
-            </p>
-            {(demTrangThai[TRANG_THAI.DA_HUY] || 0) > 0 && (
-              <p className="mt-0.5 text-xs text-ink-muted">
-                {tongThiep.toLocaleString("vi-VN")} thiệp trong hệ thống trừ {(demTrangThai[TRANG_THAI.DA_HUY] || 0).toLocaleString("vi-VN")} đã hủy còn{" "}
-                <b className="font-medium text-ink-soft">{tongVenue.tongThiep.toLocaleString("vi-VN")} thiệp</b> ở bảng này.
-              </p>
-            )}
           </div>
           <Link href="/admin/quota" className="text-xs font-medium text-brand hover:underline">
             Xem quota và KPI →
@@ -315,8 +262,8 @@ function OSoThiep({ tong, giuCho, quota }: { tong: number; giuCho: number; quota
     <td className="px-3 py-3 text-right align-top">
       <div className="whitespace-nowrap text-ink">{tong.toLocaleString("vi-VN")}</div>
       {quota > 0 && (
-        <div className="whitespace-nowrap text-[11px] text-ink-muted" title="Thiệp còn giữ chỗ so với quota, không tính khách đã báo không dự">
-          quota {giuCho.toLocaleString("vi-VN")} / {quota.toLocaleString("vi-VN")} · <span className={giuCho >= quota ? "text-sage" : ""}>{Math.round((giuCho / quota) * 100)}%</span>
+        <div className="whitespace-nowrap text-[11px] text-ink-muted" title="So với quota. Khách đã báo không dự không còn giữ chỗ nên không tính vào đây.">
+          giữ chỗ {giuCho.toLocaleString("vi-VN")} / {quota.toLocaleString("vi-VN")} · <span className={giuCho >= quota ? "text-sage" : ""}>{Math.round((giuCho / quota) * 100)}%</span>
         </div>
       )}
     </td>
