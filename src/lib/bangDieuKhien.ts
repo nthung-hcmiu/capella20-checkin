@@ -37,9 +37,9 @@ export async function tinhBangDieuKhien(u: NguoiDung) {
   const nguoiPhatHanh = guests
     .filter((g) => PIPELINE.includes(g.trangThai) && CHIEM_QUOTA.includes(g.trangThai))
     .reduce((s, g) => s + g.soNguoiMoi, 0);
-  const daXacNhanKhach = guests.filter((g) =>
-    [TRANG_THAI.THAM_DU, TRANG_THAI.DA_CHECKIN].includes(g.trangThai as any)
-  );
+  // Da xac nhan se tham du. Khach vang mat (sau khi chot) van la khach da xac nhan, de ty le den khong bi thanh 100%
+  const DA_XAC_NHAN: string[] = [TRANG_THAI.THAM_DU, TRANG_THAI.DA_CHECKIN, TRANG_THAI.VANG_MAT];
+  const daXacNhanKhach = guests.filter((g) => DA_XAC_NHAN.includes(g.trangThai));
   const nguoiXacNhan = daXacNhanKhach.reduce((s, g) => s + soNguoi(g), 0);
   const daCheckin = guests.filter((g) => g.trangThai === TRANG_THAI.DA_CHECKIN);
   const nguoiCheckin = daCheckin.reduce((s, g) => s + (g.soNguoiDen ?? soNguoi(g)), 0);
@@ -55,7 +55,7 @@ export async function tinhBangDieuKhien(u: NguoiDung) {
       const k = khoa(g) || "Chưa ghi ngành hàng";
       const r = m.get(k) || { khach: 0, dangKy: 0, den: 0, thiepDen: 0 };
       r.khach += g.soNguoiMoi;
-      if ([TRANG_THAI.THAM_DU, TRANG_THAI.DA_CHECKIN].includes(g.trangThai as any)) r.dangKy += soNguoi(g);
+      if (DA_XAC_NHAN.includes(g.trangThai)) r.dangKy += soNguoi(g);
       if (g.trangThai === TRANG_THAI.DA_CHECKIN) {
         r.den += g.soNguoiDen ?? soNguoi(g);
         r.thiepDen++;

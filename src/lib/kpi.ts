@@ -22,11 +22,12 @@ export interface SoLieuVenue {
   soCongTy: number;
   soKhach: number; // so nguoi duoc moi con hieu luc, dung de so voi quota
   doanhThu: number;
-  xacNhan: number; // so nguoi tham du da xac nhan
+  xacNhan: number; // so nguoi da xac nhan se tham du (ke ca khach sau do vang mat)
   checkin: number; // so nguoi da den
-  thiepVip: number; // so thiep cua khach VIP con hieu luc (cung cach dem voi soKhach)
-  khongDu: number; // so nguoi da bao khong tham du, tinh tren thiep da phat hanh
-  chuaXacNhan: number; // so nguoi da nhan thiep nhung chua tra loi, tinh tren thiep da phat hanh
+  tongThiep: number; // so thiep chua huy, o moi trang thai (ke ca khach da bao khong du). Bang xacNhan + khongDu + chuaXacNhan
+  thiepVip: number; // so thiep cua khach VIP, cung cach dem voi tongThiep
+  khongDu: number; // so nguoi da bao khong tham du
+  chuaXacNhan: number; // so nguoi chua tra loi (ke ca thiep nhap, cho duyet chua moi)
 }
 
 // Khoa cong ty: ma CORP neu co, khong thi ten cong ty bo dau
@@ -36,27 +37,37 @@ export function khoaCongTy(g: { congTy: string | null; maCorp: string | null }):
   return null;
 }
 
-// Tren mot thiep da phat hanh: bao nhieu nguoi da bao khong du, bao nhieu nguoi chua tra loi.
-// Cung voi so "xac nhan", ba so nay cong lai bang so nguoi tren cac thiep da phat hanh (tru thiep da chot vang mat).
-function khongDuVaChua(g: KhachKpi): { khongDu: number; chuaXacNhan: number } {
+// Moi nguoi tren mot thiep chua huy roi vao dung mot trong ba nhom: xac nhan (se tham du), khong du, chua xac nhan.
+// Vi vay tren moi dong: Xac nhan + Khong du + Chua xac nhan = So thiep (tongThiep).
+function chiaBaNhom(g: KhachKpi): { xacNhan: number; khongDu: number; chuaXacNhan: number } {
+  const m = g.soNguoiMoi;
   const tuChoi = (g.nguoiXacNhan || "").split(",").filter((x) => x.trim().endsWith("-")).length;
-  if (g.trangThai === TRANG_THAI.KHONG_THAM_DU) return { khongDu: g.soNguoiMoi, chuaXacNhan: 0 };
-  if (g.trangThai === TRANG_THAI.THAM_DU || g.trangThai === TRANG_THAI.DA_CHECKIN) {
-    const co = Math.min(g.soNguoiMoi, g.soNguoiXacNhan ?? g.soNguoiMoi);
-    const conLai = g.soNguoiMoi - co;
-    // Khach tu tra loi tung nguoi: nguoi chua tra loi la chua xac nhan. Sales xac nhan theo so nguoi: phan con lai la khong du.
-    const khongDu = g.nguoiXacNhan ? Math.min(conLai, tuChoi) : conLai;
-    return { khongDu, chuaXacNhan: conLai - khongDu };
+  switch (g.trangThai) {
+    case TRANG_THAI.KHONG_THAM_DU:
+      return { xacNhan: 0, khongDu: m, chuaXacNhan: 0 };
+    // Vang mat la khach da xac nhan nhung khong den: van tinh la da xac nhan de so voi so thuc te den
+    case TRANG_THAI.THAM_DU:
+    case TRANG_THAI.DA_CHECKIN:
+    case TRANG_THAI.VANG_MAT: {
+      const xacNhan = Math.min(m, g.soNguoiXacNhan ?? m);
+      const conLai = m - xacNhan;
+      // Khach tu tra loi tung nguoi: nguoi chua tra loi la chua xac nhan. Sales xac nhan theo so nguoi: phan con lai la khong du.
+      const khongDu = g.nguoiXacNhan ? Math.min(conLai, tuChoi) : conLai;
+      return { xacNhan, khongDu, chuaXacNhan: conLai - khongDu };
+    }
+    case TRANG_THAI.DA_PHAT_HANH:
+    case TRANG_THAI.DA_MOI: {
+      const khongDu = Math.min(m, tuChoi);
+      return { xacNhan: 0, khongDu, chuaXacNhan: m - khongDu };
+    }
+    // Nhap, cho duyet: chua moi nen chua co cau tra loi
+    default:
+      return { xacNhan: 0, khongDu: 0, chuaXacNhan: m };
   }
-  if (g.trangThai === TRANG_THAI.DA_PHAT_HANH || g.trangThai === TRANG_THAI.DA_MOI) {
-    const khongDu = Math.min(g.soNguoiMoi, tuChoi);
-    return { khongDu, chuaXacNhan: g.soNguoiMoi - khongDu };
-  }
-  return { khongDu: 0, chuaXacNhan: 0 };
 }
 
 export function rong(): SoLieuVenue {
-  return { thiep: 0, thiepGiay: 0, soCongTy: 0, soKhach: 0, doanhThu: 0, xacNhan: 0, checkin: 0, thiepVip: 0, khongDu: 0, chuaXacNhan: 0 };
+  return { thiep: 0, thiepGiay: 0, soCongTy: 0, soKhach: 0, doanhThu: 0, xacNhan: 0, checkin: 0, tongThiep: 0, thiepVip: 0, khongDu: 0, chuaXacNhan: 0 };
 }
 
 // Doanh thu tinh mot lan cho moi cong ty (lay gia tri lon nhat neu nhieu khach cung cong ty ghi)
@@ -70,12 +81,13 @@ export function tongHopTheoVenue(guests: KhachKpi[]): Map<string, SoLieuVenue> {
       r.thiep++;
       r.soKhach += g.soNguoiMoi;
       if (canThiepGiay(g)) r.thiepGiay += g.soNguoiMoi;
-      if (g.isVip) r.thiepVip += g.soNguoiMoi;
     }
-    const tl = khongDuVaChua(g);
+    r.tongThiep += g.soNguoiMoi;
+    if (g.isVip) r.thiepVip += g.soNguoiMoi;
+    const tl = chiaBaNhom(g);
+    r.xacNhan += tl.xacNhan;
     r.khongDu += tl.khongDu;
     r.chuaXacNhan += tl.chuaXacNhan;
-    if (g.trangThai === TRANG_THAI.THAM_DU || g.trangThai === TRANG_THAI.DA_CHECKIN) r.xacNhan += g.soNguoiXacNhan ?? g.soNguoiMoi;
     if (g.trangThai === TRANG_THAI.DA_CHECKIN) r.checkin += g.soNguoiDen ?? g.soNguoiXacNhan ?? g.soNguoiMoi;
     const tien = docTien(g.doanhThuDuKien);
     const k = khoaCongTy(g);
@@ -97,6 +109,6 @@ export function cong(a: SoLieuVenue, b: SoLieuVenue): SoLieuVenue {
   return {
     thiep: a.thiep + b.thiep, thiepGiay: a.thiepGiay + b.thiepGiay, soCongTy: a.soCongTy + b.soCongTy, soKhach: a.soKhach + b.soKhach,
     doanhThu: a.doanhThu + b.doanhThu, xacNhan: a.xacNhan + b.xacNhan, checkin: a.checkin + b.checkin,
-    thiepVip: a.thiepVip + b.thiepVip, khongDu: a.khongDu + b.khongDu, chuaXacNhan: a.chuaXacNhan + b.chuaXacNhan,
+    tongThiep: a.tongThiep + b.tongThiep, thiepVip: a.thiepVip + b.thiepVip, khongDu: a.khongDu + b.khongDu, chuaXacNhan: a.chuaXacNhan + b.chuaXacNhan,
   };
 }

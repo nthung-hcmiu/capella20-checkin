@@ -4,7 +4,7 @@ import path from "path";
 import PdfPrinter from "pdfmake";
 import type { Content, ContentTable, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import type { BangDieuKhien } from "./bangDieuKhien";
-import { NHAN_TRANG_THAI, SU_KIEN } from "./constants";
+import { NHAN_TRANG_THAI, SU_KIEN, TRANG_THAI } from "./constants";
 import { dinhDangTien } from "./format";
 
 const THU_MUC = path.join(process.cwd(), "src", "assets", "bao-cao");
@@ -62,6 +62,11 @@ const soSanh = (thucTe: number, mucTieu: number, tien = false, dam = false): Tab
     alignment: "right",
   };
 };
+// O so thiep: so thiep chua huy (bang Xac nhan + Khong du + Chua xac nhan); dong duoi la so thiep con giu cho so voi quota
+const oThiep = (tong: number, giuCho: number, quota: number, dam = false): TableCell => ({
+  stack: [{ text: so(tong), bold: dam }, ...(quota > 0 ? [{ text: `quota ${so(giuCho)} / ${so(quota)} · ${pt(giuCho, quota)}`, fontSize: 7, color: MAU.nhat }] : [])],
+  alignment: "right",
+});
 const muc = (tieuDe: string, phu?: string): Content => ({
   stack: [
     { text: tieuDe, fontSize: 12.5, bold: true, color: MAU.do },
@@ -140,14 +145,14 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
     table: {
       headerRows: 1,
       dontBreakRows: true,
-      widths: ["*", 64, 50, 50, 30, 36, 32, 40, 34],
+      widths: ["*", 58, 46, 80, 28, 34, 30, 38, 32],
       body: [
         [dau("Venue"), dau("Doanh thu dự kiến", true), dau("Số công ty", true), dau("Số thiệp", true), dau("Thiệp VIP", true), dau("Xác nhận", true), dau("Không dự", true), dau("Chưa xác nhận", true), dau("Check in", true)],
         ...d.dongVenue.map(({ v, r, nhan, coMucTieu }) => [
-          { stack: [{ text: nhan ? `${v.ten}: ${nhan}` : v.ten }, { text: coMucTieu ? `${v.rangeStart} đến ${v.rangeEnd}` : "công ty Capella Holdings, không tính KPI", fontSize: 7, color: MAU.nhat }] },
+          { stack: [{ text: nhan ? `${v.ten}: ${nhan}` : v.ten }, ...(coMucTieu ? [{ text: `${v.rangeStart} đến ${v.rangeEnd}`, fontSize: 7, color: MAU.nhat }] : [])] },
           soSanh(r.doanhThu, coMucTieu ? v.doanhThuCamKet : 0, true),
           soSanh(r.soCongTy, coMucTieu ? v.mucTieuCongTy : 0),
-          soSanh(r.soKhach, coMucTieu ? v.quota : 0),
+          oThiep(r.tongThiep, r.soKhach, coMucTieu ? v.quota : 0),
           oSo(r.thiepVip),
           oSo(r.xacNhan),
           oSo(r.khongDu),
@@ -158,7 +163,7 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
           { text: "Tổng", bold: true },
           soSanh(tongVenue.doanhThu, camKet, true, true),
           soSanh(tongVenue.soCongTy, d.venues.reduce((t, v) => t + v.mucTieuCongTy, 0), false, true),
-          soSanh(tongVenue.soKhach, d.venues.reduce((t, v) => t + v.quota, 0), false, true),
+          oThiep(tongVenue.tongThiep, tongVenue.soKhach, d.venues.reduce((t, v) => t + v.quota, 0), true),
           oSo(tongVenue.thiepVip, { bold: true }),
           oSo(tongVenue.xacNhan, { bold: true }),
           oSo(tongVenue.khongDu, { bold: true }),
@@ -310,19 +315,21 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
 
       muc(
         "Theo venue",
-        "Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy. Holdings tách làm hai dòng: Khách (tính KPI) và Nhân sự nội bộ (công ty Capella Holdings). Số thiệp VIP nằm trong Số thiệp. Xác nhận, Không dự và Chưa xác nhận đếm theo người, chỉ tính trên thiệp đã phát hành."
+        "Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy. Số thiệp là mọi thiệp chưa hủy, Số thiệp VIP nằm trong đó. Holdings tách làm hai dòng: Khách (tính KPI) và Nhân sự nội bộ (công ty Capella Holdings)."
       ),
       bangVenue,
-      ...(d.soKhongHieuLuc > 0
-        ? [
-            {
-              text: `Bảng này chỉ đếm thiệp còn hiệu lực: ${so(d.tongThiep)} thiệp trong hệ thống trừ ${d.khongHieuLuc.map((x) => `${so(x.so)} ${x.nhan}`).join(", ")} còn ${so(d.tongThiep - d.soKhongHieuLuc)} thiệp.`,
-              fontSize: 7.5,
-              color: MAU.nhat,
-              margin: [0, 4, 0, 0] as [number, number, number, number],
-            },
-          ]
-        : []),
+      {
+        text: [
+          { text: "Xác nhận + Không dự + Chưa xác nhận = Số thiệp. ", bold: true, color: MAU.vua },
+          "Xác nhận là khách sẽ tham dự. Chưa xác nhận gồm cả thiệp nháp và chờ duyệt. Dòng quota dưới Số thiệp chỉ tính thiệp còn giữ chỗ, không tính khách đã báo không dự.",
+          ...((d.demTrangThai[TRANG_THAI.DA_HUY] || 0) > 0
+            ? [` ${so(d.tongThiep)} thiệp trong hệ thống trừ ${so(d.demTrangThai[TRANG_THAI.DA_HUY] || 0)} đã hủy còn ${so(tongVenue.tongThiep)} thiệp ở bảng này.`]
+            : []),
+        ],
+        fontSize: 7.5,
+        color: MAU.nhat,
+        margin: [0, 4, 0, 0],
+      },
 
       muc("Phân bổ theo trạng thái", `${so(d.tongThiep)} thiệp trong hệ thống${d.soKhongHieuLuc > 0 ? `, trong đó ${so(d.tongThiep - d.soKhongHieuLuc)} còn hiệu lực` : ""}.`),
       { columns: [{ ...bangTrangThai, width: 300 }, { text: "" }] },

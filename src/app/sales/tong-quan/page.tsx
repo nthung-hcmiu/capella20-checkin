@@ -37,7 +37,7 @@ export default async function SalesTongQuan() {
 
   const demTrangThai: Record<string, number> = {};
   for (const g of guests) demTrangThai[g.trangThai] = (demTrangThai[g.trangThai] || 0) + g.soNguoiMoi;
-  const tiLeXN = tong.soKhach ? Math.round((tong.xacNhan / tong.soKhach) * 100) : 0;
+  const tiLeXN = tong.soKhach ? Math.min(100, Math.round((tong.xacNhan / tong.soKhach) * 100)) : 0;
 
   return (
     <div className="space-y-5 lg:space-y-7">

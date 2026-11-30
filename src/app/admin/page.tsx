@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { yeuCauTrang } from "@/lib/auth";
-import { NHAN_TRANG_THAI, MAU_TRANG_THAI } from "@/lib/constants";
+import { NHAN_TRANG_THAI, MAU_TRANG_THAI, TRANG_THAI } from "@/lib/constants";
 import { dinhDangTien } from "@/lib/format";
 import { tinhBangDieuKhien } from "@/lib/bangDieuKhien";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -217,16 +217,17 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
               Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy.
             </p>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Số thiệp: mỗi khách một thiệp, kể cả khách đi kèm. Holdings tách làm hai dòng: Khách (tính KPI) và Nhân sự nội bộ (công ty Capella Holdings).
+              Số thiệp: mọi thiệp chưa hủy, mỗi khách một thiệp kể cả khách đi kèm. Số thiệp VIP nằm trong Số thiệp. Holdings tách làm hai dòng: Khách (tính KPI) và
+              Nhân sự nội bộ (công ty Capella Holdings).
             </p>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Số thiệp VIP nằm trong Số thiệp. Xác nhận, Không dự và Chưa xác nhận đếm theo người, chỉ tính trên thiệp đã phát hành; thiệp nháp và chờ duyệt chưa nằm trong ba cột này.
+              <b className="font-medium text-ink-soft">Xác nhận + Không dự + Chưa xác nhận = Số thiệp.</b> Xác nhận là khách sẽ tham dự. Chưa xác nhận gồm cả thiệp nháp và
+              chờ duyệt. Dòng quota dưới Số thiệp chỉ tính thiệp còn giữ chỗ, không tính khách đã báo không dự.
             </p>
-            {soKhongHieuLuc > 0 && (
+            {(demTrangThai[TRANG_THAI.DA_HUY] || 0) > 0 && (
               <p className="mt-0.5 text-xs text-ink-muted">
-                Bảng này chỉ đếm thiệp còn hiệu lực: {tongThiep.toLocaleString("vi-VN")} thiệp trong hệ thống trừ{" "}
-                {khongHieuLuc.map((x) => `${x.so.toLocaleString("vi-VN")} ${x.nhan}`).join(", ")} còn{" "}
-                <b className="font-medium text-ink-soft">{(tongThiep - soKhongHieuLuc).toLocaleString("vi-VN")} thiệp</b>.
+                {tongThiep.toLocaleString("vi-VN")} thiệp trong hệ thống trừ {(demTrangThai[TRANG_THAI.DA_HUY] || 0).toLocaleString("vi-VN")} đã hủy còn{" "}
+                <b className="font-medium text-ink-soft">{tongVenue.tongThiep.toLocaleString("vi-VN")} thiệp</b> ở bảng này.
               </p>
             )}
           </div>
@@ -259,13 +260,15 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
                       {v.ten}
                       {nhan ? `: ${nhan}` : ""}
                     </span>
-                    <div className="pl-[18px] text-[11px] text-ink-muted">
-                      {coMucTieu ? `${v.rangeStart} đến ${v.rangeEnd}` : "công ty Capella Holdings, không tính KPI"}
-                    </div>
+                    {coMucTieu && (
+                      <div className="pl-[18px] text-[11px] text-ink-muted">
+                        {v.rangeStart} đến {v.rangeEnd}
+                      </div>
+                    )}
                   </td>
                   <OSoSanh thucTe={r.doanhThu} mucTieu={coMucTieu ? v.doanhThuCamKet : 0} tien />
                   <OSoSanh thucTe={r.soCongTy} mucTieu={coMucTieu ? v.mucTieuCongTy : 0} />
-                  <OSoSanh thucTe={r.soKhach} mucTieu={coMucTieu ? v.quota : 0} />
+                  <OSoThiep tong={r.tongThiep} giuCho={r.soKhach} quota={coMucTieu ? v.quota : 0} />
                   <td className="px-3 py-3 text-right">{r.thiepVip}</td>
                   <td className="px-3 py-3 text-right">{r.xacNhan}</td>
                   <td className="px-3 py-3 text-right">{r.khongDu}</td>
@@ -277,7 +280,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
                 <td className="px-6 py-3 text-ink">Tổng</td>
                 <OSoSanh thucTe={tongVenue.doanhThu} mucTieu={venues.reduce((s, v) => s + v.doanhThuCamKet, 0)} tien />
                 <OSoSanh thucTe={tongVenue.soCongTy} mucTieu={venues.reduce((s, v) => s + v.mucTieuCongTy, 0)} />
-                <OSoSanh thucTe={tongVenue.soKhach} mucTieu={venues.reduce((s, v) => s + v.quota, 0)} />
+                <OSoThiep tong={tongVenue.tongThiep} giuCho={tongVenue.soKhach} quota={venues.reduce((s, v) => s + v.quota, 0)} />
                 <td className="px-3 py-3 text-right">{tongVenue.thiepVip}</td>
                 <td className="px-3 py-3 text-right">{tongVenue.xacNhan}</td>
                 <td className="px-3 py-3 text-right">{tongVenue.khongDu}</td>
@@ -289,6 +292,20 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
         </div>
       </div>
     </div>
+  );
+}
+
+// O so thiep: so thiep chua huy (bang Xac nhan + Khong du + Chua xac nhan); dong duoi la so thiep con giu cho so voi quota
+function OSoThiep({ tong, giuCho, quota }: { tong: number; giuCho: number; quota: number }) {
+  return (
+    <td className="px-3 py-3 text-right align-top">
+      <div className="whitespace-nowrap text-ink">{tong.toLocaleString("vi-VN")}</div>
+      {quota > 0 && (
+        <div className="whitespace-nowrap text-[11px] text-ink-muted" title="Thiệp còn giữ chỗ so với quota, không tính khách đã báo không dự">
+          quota {giuCho.toLocaleString("vi-VN")} / {quota.toLocaleString("vi-VN")} · <span className={giuCho >= quota ? "text-sage" : ""}>{Math.round((giuCho / quota) * 100)}%</span>
+        </div>
+      )}
+    </td>
   );
 }
 
