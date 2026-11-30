@@ -333,6 +333,19 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
 
       muc("Phân bổ theo trạng thái", `${so(d.tongThiep)} thiệp trong hệ thống${d.soKhongHieuLuc > 0 ? `, trong đó ${so(d.tongThiep - d.soKhongHieuLuc)} còn hiệu lực` : ""}.`),
       { columns: [{ ...bangTrangThai, width: 300 }, { text: "" }] },
+      {
+        text:
+          "Bảng này đếm theo trạng thái của cả thiệp, tính đủ số người trên thiệp." +
+          (d.trongThiepXacNhan.thiep > d.trongThiepXacNhan.xacNhan
+            ? ` ${so(d.trongThiepXacNhan.thiep)} thiệp đã xác nhận (Tham dự, Đã check in, Vắng mặt) gồm ${so(d.trongThiepXacNhan.xacNhan)} người xác nhận sẽ dự (bằng cột Xác nhận ở bảng Theo venue)` +
+              (d.trongThiepXacNhan.khongDu > 0 ? `, ${so(d.trongThiepXacNhan.khongDu)} người cùng thiệp báo không dự` : "") +
+              (d.trongThiepXacNhan.chua > 0 ? `, ${so(d.trongThiepXacNhan.chua)} người cùng thiệp chưa trả lời` : "") +
+              ". Đó là các thiệp mời 2 người mà mới một người xác nhận."
+            : ""),
+        fontSize: 7.5,
+        color: MAU.nhat,
+        margin: [0, 4, 0, 0],
+      },
 
       muc(
         "Đối soát xác nhận và thực tế",

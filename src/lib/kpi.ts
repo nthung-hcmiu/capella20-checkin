@@ -39,7 +39,7 @@ export function khoaCongTy(g: { congTy: string | null; maCorp: string | null }):
 
 // Moi nguoi tren mot thiep chua huy roi vao dung mot trong ba nhom: xac nhan (se tham du), khong du, chua xac nhan.
 // Vi vay tren moi dong: Xac nhan + Khong du + Chua xac nhan = So thiep (tongThiep).
-function chiaBaNhom(g: KhachKpi): { xacNhan: number; khongDu: number; chuaXacNhan: number } {
+export function chiaBaNhom(g: KhachKpi): { xacNhan: number; khongDu: number; chuaXacNhan: number } {
   const m = g.soNguoiMoi;
   const tuChoi = (g.nguoiXacNhan || "").split(",").filter((x) => x.trim().endsWith("-")).length;
   switch (g.trangThai) {

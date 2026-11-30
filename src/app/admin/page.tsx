@@ -12,7 +12,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
   // Cach tinh nam o lib/bangDieuKhien.ts, dung chung voi ban bao cao PDF
   const {
     venues, CHISO, demTrangThai, tongThiep, nguoiPhatHanh, nguoiXacNhan, nguoiCheckin, soQR, soThuCong, theoNganh, theoSales, soCho,
-    dongVenue, tongVenue, tiLeXacNhan, khongHieuLuc, soKhongHieuLuc, tkNamTruoc, coCau,
+    dongVenue, tongVenue, tiLeXacNhan, khongHieuLuc, soKhongHieuLuc, tkNamTruoc, coCau, trongThiepXacNhan,
   } = await tinhBangDieuKhien(u);
 
   return (
@@ -206,6 +206,20 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
               );
             })}
         </div>
+        {/* Thiep 2 nguoi moi co 1 nguoi xac nhan van nam tron o trang thai Tham du, nen so nay lon hon cot Xac nhan cua bang venue */}
+        <p className="mt-4 text-xs leading-relaxed text-ink-muted">
+          Biểu đồ này đếm theo trạng thái của cả thiệp, tính đủ số người trên thiệp.
+          {trongThiepXacNhan.thiep > trongThiepXacNhan.xacNhan && (
+            <>
+              {" "}
+              {trongThiepXacNhan.thiep.toLocaleString("vi-VN")} thiệp đã xác nhận (Tham dự, Đã check in, Vắng mặt) gồm{" "}
+              <b className="font-medium text-ink-soft">{trongThiepXacNhan.xacNhan.toLocaleString("vi-VN")} người xác nhận sẽ dự</b> (bằng cột Xác nhận ở bảng Theo venue)
+              {trongThiepXacNhan.khongDu > 0 ? `, ${trongThiepXacNhan.khongDu.toLocaleString("vi-VN")} người cùng thiệp báo không dự` : ""}
+              {trongThiepXacNhan.chua > 0 ? `, ${trongThiepXacNhan.chua.toLocaleString("vi-VN")} người cùng thiệp chưa trả lời` : ""}. Đó là các thiệp mời 2 người mà mới một
+              người xác nhận.
+            </>
+          )}
+        </p>
       </div>
 
       {/* Theo venue */}

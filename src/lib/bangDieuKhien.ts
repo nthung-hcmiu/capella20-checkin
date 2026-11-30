@@ -3,7 +3,7 @@
 import { prisma } from "./db";
 import { locXem, type NguoiDung } from "./auth";
 import { CHIEM_QUOTA, CHISO as CHISO_CHUNG, DA_PHAT_HANH_VE, TRANG_THAI } from "./constants";
-import { cong, rong, tongHopTheoVenue } from "./kpi";
+import { chiaBaNhom, cong, rong, tongHopTheoVenue } from "./kpi";
 import { laNoiBoCapella } from "./congTy";
 import { taiBoKhop } from "./lichSu";
 
@@ -41,6 +41,15 @@ export async function tinhBangDieuKhien(u: NguoiDung) {
   const DA_XAC_NHAN: string[] = [TRANG_THAI.THAM_DU, TRANG_THAI.DA_CHECKIN, TRANG_THAI.VANG_MAT];
   const daXacNhanKhach = guests.filter((g) => DA_XAC_NHAN.includes(g.trangThai));
   const nguoiXacNhan = daXacNhanKhach.reduce((s, g) => s + soNguoi(g), 0);
+  // Tren cac thiep da xac nhan (trang thai Tham du, Da check in, Vang mat): bao nhieu nguoi thuc su xac nhan,
+  // bao nhieu nguoi cung thiep bao khong du hoac chua tra loi. Giai thich vi sao so thiep "Tham du" lon hon so "Xac nhan".
+  const trongThiepXacNhan = daXacNhanKhach.reduce(
+    (t, g) => {
+      const c = chiaBaNhom(g);
+      return { thiep: t.thiep + g.soNguoiMoi, xacNhan: t.xacNhan + c.xacNhan, khongDu: t.khongDu + c.khongDu, chua: t.chua + c.chuaXacNhan };
+    },
+    { thiep: 0, xacNhan: 0, khongDu: 0, chua: 0 }
+  );
   const daCheckin = guests.filter((g) => g.trangThai === TRANG_THAI.DA_CHECKIN);
   const nguoiCheckin = daCheckin.reduce((s, g) => s + (g.soNguoiDen ?? soNguoi(g)), 0);
 
@@ -98,7 +107,7 @@ export async function tinhBangDieuKhien(u: NguoiDung) {
 
   return {
     venues, CHISO, demTrangThai, tongThiep, nguoiPhatHanh, nguoiXacNhan, nguoiCheckin, soQR, soThuCong, theoNganh, theoSales, soCho,
-    dongVenue, tongVenue, tiLeXacNhan, khongHieuLuc, soKhongHieuLuc, tkNamTruoc, coCau,
+    dongVenue, tongVenue, tiLeXacNhan, khongHieuLuc, soKhongHieuLuc, tkNamTruoc, coCau, trongThiepXacNhan,
   };
 }
 export type BangDieuKhien = Awaited<ReturnType<typeof tinhBangDieuKhien>>;
