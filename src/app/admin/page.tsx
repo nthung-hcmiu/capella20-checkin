@@ -219,6 +219,9 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
             <p className="mt-0.5 text-xs text-ink-muted">
               Số thiệp: mỗi khách một thiệp, kể cả khách đi kèm. Thiệp giấy: bằng số thiệp trừ khách nội bộ (công ty Capella Holdings), nhóm này chỉ dùng thiệp online.
             </p>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Số thiệp VIP nằm trong Số thiệp. Xác nhận, Không dự và Chưa xác nhận đếm theo người, chỉ tính trên thiệp đã phát hành; thiệp nháp và chờ duyệt chưa nằm trong ba cột này.
+            </p>
             {soKhongHieuLuc > 0 && (
               <p className="mt-0.5 text-xs text-ink-muted">
                 Bảng này chỉ đếm thiệp còn hiệu lực: {tongThiep.toLocaleString("vi-VN")} thiệp trong hệ thống trừ{" "}
@@ -240,7 +243,10 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
                 <th className="px-3 py-3 text-right font-medium">Doanh thu dự kiến</th>
                 <th className="px-3 py-3 text-right font-medium">Số công ty</th>
                 <th className="px-3 py-3 text-right font-medium">Số thiệp</th>
+                <th className="px-3 py-3 text-right font-medium">Số thiệp VIP</th>
                 <th className="px-3 py-3 text-right font-medium">Xác nhận</th>
+                <th className="px-3 py-3 text-right font-medium">Không dự</th>
+                <th className="px-3 py-3 text-right font-medium">Chưa xác nhận</th>
                 <th className="px-3 py-3 text-right font-medium">Check in</th>
                 <th className="px-6 py-3 text-right font-medium">Thiệp giấy</th>
               </tr>
@@ -258,7 +264,10 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
                   <OSoSanh thucTe={r.doanhThu} mucTieu={v.doanhThuCamKet} tien />
                   <OSoSanh thucTe={r.soCongTy} mucTieu={v.mucTieuCongTy} />
                   <OSoSanh thucTe={r.soKhach} mucTieu={v.quota} />
+                  <td className="px-3 py-3 text-right">{r.thiepVip}</td>
                   <td className="px-3 py-3 text-right">{r.xacNhan}</td>
+                  <td className="px-3 py-3 text-right">{r.khongDu}</td>
+                  <td className="px-3 py-3 text-right">{r.chuaXacNhan}</td>
                   <td className="px-3 py-3 text-right">{r.checkin}</td>
                   <td className="px-6 py-3 text-right">
                     {r.thiepGiay}
@@ -271,7 +280,10 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
                 <OSoSanh thucTe={tongVenue.doanhThu} mucTieu={venues.reduce((s, v) => s + v.doanhThuCamKet, 0)} tien />
                 <OSoSanh thucTe={tongVenue.soCongTy} mucTieu={venues.reduce((s, v) => s + v.mucTieuCongTy, 0)} />
                 <OSoSanh thucTe={tongVenue.soKhach} mucTieu={venues.reduce((s, v) => s + v.quota, 0)} />
+                <td className="px-3 py-3 text-right">{tongVenue.thiepVip}</td>
                 <td className="px-3 py-3 text-right">{tongVenue.xacNhan}</td>
+                <td className="px-3 py-3 text-right">{tongVenue.khongDu}</td>
+                <td className="px-3 py-3 text-right">{tongVenue.chuaXacNhan}</td>
                 <td className="px-3 py-3 text-right">{tongVenue.checkin}</td>
                 <td className="px-6 py-3 text-right">
                   {tongVenue.thiepGiay}

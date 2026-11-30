@@ -147,15 +147,18 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
     table: {
       headerRows: 1,
       dontBreakRows: true,
-      widths: ["*", 78, 62, 62, 42, 40, 62],
+      widths: ["*", 58, 46, 46, 26, 32, 28, 36, 30, 48],
       body: [
-        [dau("Venue"), dau("Doanh thu dự kiến", true), dau("Số công ty", true), dau("Số thiệp", true), dau("Xác nhận", true), dau("Check in", true), dau("Thiệp giấy", true)],
+        [dau("Venue"), dau("Doanh thu dự kiến", true), dau("Số công ty", true), dau("Số thiệp", true), dau("Thiệp VIP", true), dau("Xác nhận", true), dau("Không dự", true), dau("Chưa xác nhận", true), dau("Check in", true), dau("Thiệp giấy", true)],
         ...d.dongVenue.map(({ v, r }) => [
           { stack: [{ text: v.ten }, { text: `${v.rangeStart} đến ${v.rangeEnd}`, fontSize: 7, color: MAU.nhat }] },
           soSanh(r.doanhThu, v.doanhThuCamKet, true),
           soSanh(r.soCongTy, v.mucTieuCongTy),
           soSanh(r.soKhach, v.quota),
+          oSo(r.thiepVip),
           oSo(r.xacNhan),
+          oSo(r.khongDu),
+          oSo(r.chuaXacNhan),
           oSo(r.checkin),
           noiBo(r),
         ]),
@@ -164,14 +167,17 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
           soSanh(tongVenue.doanhThu, camKet, true, true),
           soSanh(tongVenue.soCongTy, d.venues.reduce((t, v) => t + v.mucTieuCongTy, 0), false, true),
           soSanh(tongVenue.soKhach, d.venues.reduce((t, v) => t + v.quota, 0), false, true),
+          oSo(tongVenue.thiepVip, { bold: true }),
           oSo(tongVenue.xacNhan, { bold: true }),
+          oSo(tongVenue.khongDu, { bold: true }),
+          oSo(tongVenue.chuaXacNhan, { bold: true }),
           oSo(tongVenue.checkin, { bold: true }),
           noiBo(tongVenue, true),
         ],
       ],
     },
-    layout: KE_BANG,
-    fontSize: 8.5,
+    layout: { ...KE_BANG, paddingLeft: () => 3, paddingRight: () => 3 },
+    fontSize: 8,
   };
 
   const dsTrangThai = Object.keys(NHAN_TRANG_THAI)
@@ -313,7 +319,7 @@ export async function taoBaoCaoPdf(d: BangDieuKhien, tt: { nguoiXuat: string; ph
 
       muc(
         "Theo venue",
-        "Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy. Thiệp giấy bằng số thiệp trừ khách nội bộ (công ty Capella Holdings)."
+        "Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy. Thiệp giấy bằng số thiệp trừ khách nội bộ (công ty Capella Holdings). Số thiệp VIP nằm trong Số thiệp. Xác nhận, Không dự và Chưa xác nhận đếm theo người, chỉ tính trên thiệp đã phát hành."
       ),
       bangVenue,
       ...(d.soKhongHieuLuc > 0
