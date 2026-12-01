@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LAN_CHECKIN } from "@/lib/constants";
 import { dinhDangGioNgan } from "@/lib/format";
 import { tenGoi } from "@/lib/khach";
+import { baoHieu, moAm, type LoaiBao } from "@/lib/amBao";
 
 interface KhachGon {
   // Dong tim kiem cua khach di kem: thu tu nguoi tren thiep, ten rieng va so rieng (1004-2)
@@ -45,18 +46,54 @@ interface Gan {
 
 type Che = "quet" | "so" | "ten";
 
+// Ba mau ket qua, tach han nhau de nhin luot qua la biet
+const MAU: Record<LoaiBao, { nen: string; chu: string }> = {
+  xanh: { nen: "#2f7d4f", chu: "#ffffff" },
+  vang: { nen: "#f0b429", chu: "#1a1613" },
+  do: { nen: "#c0262d", chu: "#ffffff" },
+};
+const loaiCua = (kq: KetQua): LoaiBao => (kq.ok ? "xanh" : kq.ketQua === "TRUNG_LAP" ? "vang" : "do");
+// Thoi gian tu dong lai (ms): thanh cong binh thuong thi nhanh, con lai cho le tan kip doc
+const TU_DONG_NHANH = 2500;
+const TU_DONG_CHAM = 4000;
+
 export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
   const [lan, setLan] = useState<string | null>(null);
   const [che, setChe] = useState<Che>("so");
   const [kq, setKq] = useState<KetQua | null>(null);
   const [gan, setGan] = useState<Gan[]>([]);
+  // Dem so luot de moi ket qua la mot the moi, va de o nhap so / o tim ten tu xoa va lay lai con tro sau moi luot.
+  // Cac the nay la anh em trong cung mot khoi nen key phai co tien to rieng, khong duoc trung nhau.
+  const [luot, setLuot] = useState(0);
+  const [dangGui, setDangGui] = useState(false);
+  const dangGuiRef = useRef(false);
+  const [am, setAm] = useState(true);
+  // Le tan da bat camera trong phien nay: quay lai tab Quet QR thi camera tu mo
+  const [cameraBat, setCameraBat] = useState(false);
 
   useEffect(() => {
     try {
       const c = localStorage.getItem("ci_lan");
       if (c && LAN_CHECKIN.includes(c)) setLan(c);
+      if (localStorage.getItem("ci_am") === "0") setAm(false);
     } catch {}
+    // Trinh duyet chi cho phat am sau khi nguoi dung cham vao trang
+    window.addEventListener("pointerdown", moAm);
+    return () => window.removeEventListener("pointerdown", moAm);
   }, []);
+
+  const doiAm = () => {
+    const moi = !am;
+    setAm(moi);
+    try {
+      localStorage.setItem("ci_am", moi ? "1" : "0");
+    } catch {}
+    if (moi) baoHieu("xanh", true);
+  };
+  const dongKetQua = () => {
+    setKq(null);
+    setLuot((n) => n + 1);
+  };
 
   const chonLan = (l: string) => {
     setLan(l);
@@ -66,6 +103,10 @@ export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
   };
 
   const checkin = async (payload: { ma?: string; id?: string; cach: "QR" | "THU_CONG" }) => {
+    // Dang cho ket qua cua luot truoc thi bo qua, tranh mot ma bi gui hai lan
+    if (dangGuiRef.current) return;
+    dangGuiRef.current = true;
+    setDangGui(true);
     try {
       const r = await fetch("/api/checkin", {
         method: "POST",
@@ -75,6 +116,7 @@ export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
       const data: KetQua = await r.json();
       if (r.status === 401) data.hetPhien = true;
       setKq(data);
+      baoHieu(loaiCua(data), am);
       if (data.guest) {
         setGan((g) =>
           [
@@ -91,6 +133,10 @@ export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
       }
     } catch {
       setKq({ ok: false, ketQua: "KHONG_HOP_LE", thongBao: "Mất kết nối mạng. Kiểm tra wifi hoặc 4G rồi thử lại." });
+      baoHieu("do", am);
+    } finally {
+      dangGuiRef.current = false;
+      setDangGui(false);
     }
   };
 
@@ -126,9 +172,14 @@ export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
           <span className="font-medium">{ten}</span>
           <span className="text-ivory/60"> · {lan}</span>
         </div>
-        <button className="text-xs text-ivory/70 underline" onClick={() => setLan(null)}>
-          Đổi làn
-        </button>
+        <div className="flex items-center gap-3">
+          <button className="text-xs text-ivory/70 underline" onClick={doiAm} title="Bật hoặc tắt tiếng báo kết quả. Rung vẫn hoạt động trên máy có hỗ trợ.">
+            Âm báo: {am ? "bật" : "tắt"}
+          </button>
+          <button className="text-xs text-ivory/70 underline" onClick={() => setLan(null)}>
+            Đổi làn
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-ivory-deep p-1">
@@ -147,11 +198,14 @@ export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
         ))}
       </div>
 
-      {che === "quet" && <QuetQR onMa={(ma) => checkin({ ma, cach: "QR" })} />}
-      {che === "so" && <NhapSo onMa={(ma) => checkin({ ma, cach: "THU_CONG" })} />}
-      {che === "ten" && <TimTen onChon={(g) => checkin(g.nguoi && g.so ? { ma: g.so, cach: "THU_CONG" } : { id: g.id, cach: "THU_CONG" })} />}
+      {/* Camera giu nguyen giua cac luot: chi tam ngung doc ma khi dang gui hoac dang hien ket qua */}
+      {che === "quet" && (
+        <QuetQR onMa={(ma) => checkin({ ma, cach: "QR" })} tam={dangGui || !!kq} tuBat={cameraBat} onBatTat={setCameraBat} />
+      )}
+      {che === "so" && <NhapSo key={`so-${luot}`} onMa={(ma) => checkin({ ma, cach: "THU_CONG" })} />}
+      {che === "ten" && <TimTen key={`ten-${luot}`} onChon={(g) => checkin(g.nguoi && g.so ? { ma: g.so, cach: "THU_CONG" } : { id: g.id, cach: "THU_CONG" })} />}
 
-      {kq && <KetQuaCard kq={kq} onDong={() => setKq(null)} />}
+      {kq && <KetQuaCard key={`kq-${luot}`} kq={kq} lan={lan} onDong={dongKetQua} />}
 
       <div className="mt-6">
         <div className="flex items-center justify-between">
@@ -163,7 +217,7 @@ export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
           {gan.map((g, i) => (
             <div key={i} className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-sm shadow-sm">
               <span className="flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${g.ok ? "bg-sage" : "bg-wine"}`} />
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: MAU[g.ok ? "xanh" : g.trungLap ? "vang" : "do"].nen }} />
                 <span className="font-mono text-xs text-ink-muted">{g.soThuTu}</span>
                 <span className="text-ink">{g.hoTen}</span>
               </span>
@@ -279,21 +333,40 @@ function TimTen({ onChon }: { onChon: (g: KhachGon) => void }) {
   );
 }
 
-function QuetQR({ onMa }: { onMa: (ma: string) => void }) {
+// Camera mo mot lan va giu nguyen: quet xong mot ma thi chi tam ngung doc, het man ket qua la doc tiep, khong can bam lai.
+function QuetQR({ onMa, tam, tuBat, onBatTat }: { onMa: (ma: string) => void; tam: boolean; tuBat: boolean; onBatTat: (bat: boolean) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [chay, setChay] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
+  const [vuaQuet, setVuaQuet] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
   const quetRef = useRef(false);
+  const tamRef = useRef(tam);
+  const onMaRef = useRef(onMa);
+  onMaRef.current = onMa;
+  // Ma vua quet va lan cuoi con thay no trong khung hinh: khach chua kip cat dien thoai thi khong quet lai chinh ma do
+  const maCuoi = useRef("");
+  const thayLuc = useRef(0);
+  const CHO_MA_CU = 2500;
+
+  useEffect(() => {
+    tamRef.current = tam;
+    if (!tam) thayLuc.current = Date.now();
+  }, [tam]);
 
   const dung = () => {
     quetRef.current = false;
     setChay(false);
+    setVuaQuet(false);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
   };
 
-  useEffect(() => () => dung(), []);
+  useEffect(() => {
+    if (tuBat) void bat();
+    return () => dung();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Bo doc QR: dung BarcodeDetector co san (Chrome Android) neu ho tro QR,
   // khong thi dung jsQR doc tung khung hinh qua canvas (Safari iPhone, Firefox...)
@@ -340,24 +413,38 @@ function QuetQR({ onMa }: { onMa: (ma: string) => void }) {
         audio: false,
       });
       streamRef.current = stream;
+      // May khoa man hinh hoac trinh duyet thu hoi camera: ve lai trang thai chua bat
+      stream.getVideoTracks()[0]?.addEventListener("ended", dung);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.setAttribute("playsinline", "true");
         await videoRef.current.play();
       }
       setChay(true);
+      onBatTat(true);
       quetRef.current = true;
       const doc = await taoBoDoc();
       const vong = async () => {
         if (!quetRef.current || !videoRef.current) return;
-        try {
-          const raw = await doc(videoRef.current);
-          if (raw) {
-            dung();
-            onMa(raw);
-            return;
-          }
-        } catch {}
+        if (!tamRef.current) {
+          try {
+            const raw = await doc(videoRef.current);
+            const luc = Date.now();
+            if (raw && raw === maCuoi.current && luc - thayLuc.current < CHO_MA_CU) {
+              // Van la ma vua quet, con nam trong khung hinh: bo qua
+              thayLuc.current = luc;
+              setVuaQuet(true);
+            } else if (raw && quetRef.current && !tamRef.current) {
+              maCuoi.current = raw;
+              thayLuc.current = luc;
+              tamRef.current = true;
+              setVuaQuet(false);
+              onMaRef.current(raw);
+            } else if (!raw && luc - thayLuc.current >= CHO_MA_CU) {
+              setVuaQuet(false);
+            }
+          } catch {}
+        }
         // Khoang 8 lan moi giay, du nhanh ma khong nong may
         setTimeout(vong, 120);
       };
@@ -385,11 +472,22 @@ function QuetQR({ onMa }: { onMa: (ma: string) => void }) {
           </div>
         )}
         {chay && <div className="pointer-events-none absolute inset-8 rounded-xl border-2 border-brand/80" />}
+        {chay && vuaQuet && (
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-lg bg-ink/75 px-3 py-2 text-center text-xs text-ivory">
+            Mã này vừa quét xong. Mời khách kế tiếp.
+          </div>
+        )}
       </div>
       {loi && <div className="mt-3 rounded-xl bg-wine/10 px-3 py-2 text-xs text-wine">{loi}</div>}
       <div className="mt-3">
         {chay ? (
-          <button className="btn-ghost w-full" onClick={dung}>
+          <button
+            className="btn-ghost w-full"
+            onClick={() => {
+              dung();
+              onBatTat(false);
+            }}
+          >
             Dừng quét
           </button>
         ) : (
@@ -398,63 +496,95 @@ function QuetQR({ onMa }: { onMa: (ma: string) => void }) {
           </button>
         )}
       </div>
+      {chay && <p className="mt-2 text-center text-xs text-ink-muted">Camera luôn bật. Quét xong, màn hình tự quay lại đây để quét khách kế tiếp.</p>}
     </div>
   );
 }
 
-function KetQuaCard({ kq, onDong }: { kq: KetQua; onDong: () => void }) {
-  const thanhCong = kq.ok;
-  const trungLap = kq.ketQua === "TRUNG_LAP";
-  const mauNen = thanhCong ? "bg-sage" : trungLap ? "bg-brand-deep" : "bg-wine";
+function KetQuaCard({ kq, lan, onDong }: { kq: KetQua; lan: string; onDong: () => void }) {
+  const loai = loaiCua(kq);
+  const mau = MAU[loai];
+  const vip = !!kq.guest?.isVip;
+  // Tu dong lai de quet khach ke tiep. Het phien dang nhap thi phai bam; cham vao the la giu man hinh lai.
+  const thoiGian = kq.hetPhien ? 0 : loai === "xanh" && !kq.canhBao && !vip ? TU_DONG_NHANH : TU_DONG_CHAM;
+  const [giu, setGiu] = useState(false);
+  const [chayThanh, setChayThanh] = useState(false);
+  const dongRef = useRef(onDong);
+  dongRef.current = onDong;
+  useEffect(() => {
+    if (!thoiGian || giu) return;
+    const t = setTimeout(() => dongRef.current(), thoiGian);
+    const k = requestAnimationFrame(() => setChayThanh(true));
+    return () => {
+      clearTimeout(t);
+      cancelAnimationFrame(k);
+    };
+  }, [thoiGian, giu]);
+
+  const ten = kq.guest ? (kq.nguoiQuet ? kq.nguoiQuet.ten : tenGoi(kq.guest)) : "";
+  const chucVu = kq.guest ? (kq.nguoiQuet ? kq.nguoiQuet.chucVu : kq.guest.chucVu) : "";
 
   return (
-    <div className="fixed inset-0 z-30 grid place-items-center bg-ink/40 p-5" onClick={onDong}>
-      <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className={`${mauNen} px-6 py-5 text-center text-white`}>
-          <div className="text-3xl">{thanhCong ? "✓" : trungLap ? "!" : "✕"}</div>
-          <div className="mt-1 font-display text-lg">{kq.thongBao}</div>
+    <div className="fixed inset-0 z-30 grid place-items-center bg-ink/50 p-4" onClick={onDong} data-ket-qua={loai}>
+      <div
+        className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl"
+        style={vip ? { boxShadow: "0 0 0 4px #d9b44a, 0 20px 40px rgba(26,22,19,0.35)" } : undefined}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={() => thoiGian > 0 && setGiu(true)}
+      >
+        <div className="px-6 py-4 text-center" style={{ backgroundColor: mau.nen, color: mau.chu }}>
+          <div className="text-4xl leading-none">{loai === "xanh" ? "✓" : loai === "vang" ? "!" : "✕"}</div>
+          <div className="mt-1.5 font-display text-xl">{kq.thongBao}</div>
         </div>
+        {/* Dai VIP: nhin la biet, kem goi y dua khach sang Lan VIP */}
+        {vip && (
+          <div className="px-4 py-2.5 text-center text-ink" style={{ background: "linear-gradient(90deg,#b8902f,#ecd27a,#b8902f)" }} data-vip>
+            <div className="font-display text-2xl font-semibold leading-none tracking-[0.35em]">VIP</div>
+            <div className="mt-1 text-xs font-medium">{lan === "Làn VIP" ? "Khách VIP. Đón tiếp theo nghi thức VIP." : "Khách VIP. Mời khách sang Làn VIP."}</div>
+          </div>
+        )}
         {kq.guest && (
-          <div className="px-6 py-5 text-center">
-            {kq.nguoiQuet ? (
-              <>
-                <div className="text-[11px] font-medium uppercase tracking-wider text-brand-deep">Khách đi kèm</div>
-                <div className="font-display text-2xl text-ink">{kq.nguoiQuet.ten}</div>
-                {(kq.nguoiQuet.chucVu || kq.guest.congTy) && (
-                  <div className="mt-0.5 text-sm text-ink-soft">{[kq.nguoiQuet.chucVu, kq.guest.congTy].filter(Boolean).join(" · ")}</div>
-                )}
-                <div className="mt-0.5 text-sm text-ink-soft">Cùng đoàn với {tenGoi(kq.guest)}</div>
-              </>
-            ) : (
-              <>
-                <div className="font-display text-2xl text-ink">{tenGoi(kq.guest)}</div>
-                {(kq.guest.chucVu || kq.guest.congTy) && (
-                  <div className="mt-0.5 text-sm text-ink-soft">{[kq.guest.chucVu, kq.guest.congTy].filter(Boolean).join(" · ")}</div>
-                )}
-                {kq.guest.diCung && <div className="mt-0.5 text-sm text-ink-soft">Cùng: {kq.guest.diCung}</div>}
-              </>
-            )}
-            <div className="mt-1 text-sm text-ink-muted">
-              <span className="font-mono">{kq.nguoiQuet?.so || kq.guest.soThuTu}</span> · {kq.guest.venue}
+          <div className="px-5 py-5 text-center">
+            {kq.nguoiQuet && <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-brand-deep">Khách đi kèm</div>}
+            <div className="font-display text-[2rem] font-semibold leading-tight text-ink" data-ten>
+              {ten}
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {kq.guest.isVip && <span className="chip bg-brand/15 text-brand-deep">VIP</span>}
+            {chucVu && <div className="mt-1.5 text-base text-ink-soft">{chucVu}</div>}
+            {kq.guest.congTy && <div className="mt-0.5 text-base font-medium text-ink">{kq.guest.congTy}</div>}
+            {kq.nguoiQuet ? (
+              <div className="mt-1.5 text-sm text-ink-soft">Cùng đoàn với {tenGoi(kq.guest)}</div>
+            ) : (
+              kq.guest.diCung && <div className="mt-1.5 text-sm text-ink-soft">Cùng: {kq.guest.diCung}</div>
+            )}
+            <div className="mt-2 text-sm text-ink-muted">
+              <span className="font-mono">{kq.nguoiQuet?.so || kq.guest.soThuTu}</span> · {kq.guest.venue}
             </div>
             {kq.guest.trangThai === "DA_CHECKIN" && <SoNguoiDen g={kq.guest} />}
             {kq.canhBao && <div className="mt-4 rounded-xl bg-brand/10 px-3 py-2 text-xs text-brand-deep">{kq.canhBao}</div>}
           </div>
         )}
-        <div className="px-6 pb-5">
+        <div className="px-6 pb-4">
           {kq.hetPhien ? (
             <a href="/dang-nhap?tiep=/checkin" className="btn-ink w-full">
               Đăng nhập lại
             </a>
           ) : (
-            <button className="btn-ink w-full" onClick={onDong}>
-              Tiếp tục
-            </button>
+            <>
+              <button className="btn-ink w-full" onClick={onDong}>
+                Tiếp tục
+              </button>
+              <div className="mt-2 h-4 text-center text-[11px] text-ink-muted">
+                {giu ? "Đã giữ màn hình. Bấm Tiếp tục để đón khách kế tiếp." : "Tự quay lại sau vài giây. Chạm vào thẻ để giữ lại."}
+              </div>
+            </>
           )}
         </div>
+        {/* Thanh dem lui */}
+        {thoiGian > 0 && !giu && (
+          <div className="h-1 bg-ivory-deep">
+            <div className="h-full" style={{ backgroundColor: mau.nen, width: chayThanh ? "0%" : "100%", transition: `width ${thoiGian}ms linear` }} />
+          </div>
+        )}
       </div>
     </div>
   );
