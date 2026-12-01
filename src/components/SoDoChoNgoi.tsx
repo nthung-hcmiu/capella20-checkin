@@ -189,8 +189,8 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
             aria-label="Sơ đồ chia khu vực chỗ ngồi theo đơn vị"
           >
             <g fill={MAU_NHAT} textAnchor="middle" fontSize={15} letterSpacing={1.5}>
-              <text x={SO_DO.sanKhau.x} y={k.y + 22}>PHÍA BẮC · KHỐI KỸ THUẬT, FOH</text>
-              <text x={SO_DO.sanKhau.x} y={k.y + k.cao - 12}>PHÍA NAM · SẢNH LOBBY</text>
+              <text x={SO_DO.sanKhau.x} y={k.y + 22}>PHÍA TRONG · KHỐI KỸ THUẬT, FOH</text>
+              <text x={SO_DO.sanKhau.x} y={k.y + k.cao - 12}>PHÍA NGOÀI · SẢNH LOBBY</text>
               {[["Khối A", 325.2], ["Khối B", 572.4], ["Khối C", 1257.6], ["Khối D", 1503.6]].map(([ten, x]) => (
                 <text key={ten} x={x} y={440} fontWeight={600}>{String(ten).toUpperCase()}</text>
               ))}
@@ -206,7 +206,7 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
           </svg>
         </div>
         <p className="mt-3 text-xs text-ink-muted">
-          Bấm vào một đơn vị hoặc một bàn để tô sáng khu của đơn vị đó. Bàn dài chia đôi thì mỗi đơn vị ngồi một cạnh (bắc hoặc nam).
+          Bấm vào một đơn vị hoặc một bàn để tô sáng khu của đơn vị đó. Bàn dài chia đôi thì mỗi đơn vị ngồi một cạnh: trong (phía khối kỹ thuật) hoặc ngoài (phía sảnh lobby).
           {KHU_DU_PHONG.ghe > 0 && ` Bàn viền đứt (${KHU_DU_PHONG.ban}) là bàn dự phòng, chưa chia cho đơn vị nào.`} Khu{" "}
           {khuVipChung.ban} là khu chung của khách VIP mọi đơn vị nên luôn sáng khi chọn một đơn vị.
         </p>

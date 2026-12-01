@@ -19,12 +19,13 @@ export type Hop = [number, number, number, number]; // x0, y0, x1, y1
 
 export interface BanNgoi {
   id: string;
-  ten: string; // ten hien thi, vd "A1", "D4 bắc", "X12"
+  ten: string; // ten hien thi, vd "A1", "D4 trong", "X12"
   loai: "dai" | "xuongCa";
   khu: KhuNgoi;
   khoi: string; // A, B, C, D hoac X
   so: number; // hang cua ban dai (1 o phia bac, 7 o phia nam) hoac so cua ban xuong ca
-  canh: "bac" | "nam" | null; // ban dai chia doi: moi don vi mot canh
+  // Ban dai chia doi: moi don vi mot canh. Tren man hinh goi la "trong" (bac, phia khoi ky thuat, xa cua) va "ngoai" (nam, phia sanh lobby)
+  canh: "bac" | "nam" | null;
   ghe: number;
   hop: Hop;
   nhom: string; // ma venue cua don vi ngoi ban nay, hoac NOI_BO, VIP_CHUNG, DU_PHONG
@@ -93,8 +94,8 @@ function taoBan(): BanNgoi[] {
         return;
       }
       const giua = (y0 + y1) / 2;
-      ds.push({ ...chung, id: `${khoi}${so}-bac`, ten: `${khoi}${so} bắc`, canh: "bac", ghe: 11, hop: [x0, y0, x1, giua], nhom: dv[0] });
-      ds.push({ ...chung, id: `${khoi}${so}-nam`, ten: `${khoi}${so} nam`, canh: "nam", ghe: 11, hop: [x0, giua, x1, y1], nhom: dv[1] });
+      ds.push({ ...chung, id: `${khoi}${so}-bac`, ten: `${khoi}${so} trong`, canh: "bac", ghe: 11, hop: [x0, y0, x1, giua], nhom: dv[0] });
+      ds.push({ ...chung, id: `${khoi}${so}-nam`, ten: `${khoi}${so} ngoài`, canh: "nam", ghe: 11, hop: [x0, giua, x1, y1], nhom: dv[1] });
     });
   }
   for (const b of XUONG_CA) {
@@ -155,7 +156,7 @@ function moTaXuongCa(ds: BanNgoi[]): string {
 
 export interface Khu {
   ghe: number;
-  ban: string; // vd "A1 đến A7, B1 đến B7, D1 đến D3, D4 bắc" hoac "X1 đến X4"
+  ban: string; // vd "A1 đến A7, B1 đến B7, D1 đến D3, D4 trong" hoac "X1 đến X4"
 }
 
 // Khu cua mot nhom: ma venue (ban dai cua don vi), NOI_BO hoac VIP_CHUNG (ban xuong ca)
