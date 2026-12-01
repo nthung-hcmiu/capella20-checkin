@@ -51,12 +51,13 @@ const HANG: [number, number][] = [
 ];
 // Don vi cua tung hang trong khoi. Mot ma: ca ban 22 ghe. Hai ma [bac, nam]: chia doi, moi canh 11 ghe.
 // Chia theo phia: Riverside Palace ngoi het hai khoi phia tay (A, B). Gallery Hall va Parkview ngoi het khoi D.
-// Cac don vi con lai (Holdings khach, Chloe Gallery, Claris Palace, Chill) ngoi khoi C; ban chua chia cua khoi C de du phong.
+// Cac don vi con lai (Holdings khach, Chloe Gallery, Claris Palace, Chill) ngoi khoi C.
+// Phan ghe con lai cua Riverside Palace cung nam o khoi C (C1 den C3), khong de ban trong.
 const CHIA_BAN_DAI: Record<string, (string | [string, string])[]> = {
   A: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
   B: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
   // Ba don vi nho ngoi gan nhau, ngang san khau: C4 bac Chloe Gallery, C4 nam Claris Palace, C5 bac Chill. Holdings giu C5 nam, C6, C7.
-  C: [DU_PHONG, DU_PHONG, DU_PHONG, ["CHLOE", "CLARIS"], ["CHILL", "BOD"], "BOD", "BOD"],
+  C: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", ["CHLOE", "CLARIS"], ["CHILL", "BOD"], "BOD", "BOD"],
   D: ["GALLERY", "GALLERY", "GALLERY", "GALLERY", "GALLERY", "PARKVIEW", "PARKVIEW"],
 };
 
