@@ -155,6 +155,7 @@ function gon(g: any) {
     soNguoiMoi: g.soNguoiMoi,
     soNguoiXacNhan: g.soNguoiXacNhan,
     isVip: g.isVip,
+    salesOwner: g.salesOwner, // de man ket qua nhac le tan bao dung sales ho tro khach VIP
     diCung: moTaDiCung(g.khachDiCung),
     trangThai: g.trangThai,
     checkinLuc: g.checkinLuc,

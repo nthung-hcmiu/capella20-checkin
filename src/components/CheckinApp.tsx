@@ -24,6 +24,7 @@ interface KhachGon {
   soNguoiMoi: number;
   soNguoiXacNhan: number | null;
   isVip: boolean;
+  salesOwner?: string | null;
   ban: string | null;
   trangThai: string;
 }
@@ -205,7 +206,7 @@ export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
       {che === "so" && <NhapSo key={`so-${luot}`} onMa={(ma) => checkin({ ma, cach: "THU_CONG" })} />}
       {che === "ten" && <TimTen key={`ten-${luot}`} onChon={(g) => checkin(g.nguoi && g.so ? { ma: g.so, cach: "THU_CONG" } : { id: g.id, cach: "THU_CONG" })} />}
 
-      {kq && <KetQuaCard key={`kq-${luot}`} kq={kq} lan={lan} onDong={dongKetQua} />}
+      {kq && <KetQuaCard key={`kq-${luot}`} kq={kq} onDong={dongKetQua} />}
 
       <div className="mt-6">
         <div className="flex items-center justify-between">
@@ -501,7 +502,7 @@ function QuetQR({ onMa, tam, tuBat, onBatTat }: { onMa: (ma: string) => void; ta
   );
 }
 
-function KetQuaCard({ kq, lan, onDong }: { kq: KetQua; lan: string; onDong: () => void }) {
+function KetQuaCard({ kq, onDong }: { kq: KetQua; onDong: () => void }) {
   const loai = loaiCua(kq);
   const mau = MAU[loai];
   const vip = !!kq.guest?.isVip;
@@ -536,11 +537,11 @@ function KetQuaCard({ kq, lan, onDong }: { kq: KetQua; lan: string; onDong: () =
           <div className="text-4xl leading-none">{loai === "xanh" ? "✓" : loai === "vang" ? "!" : "✕"}</div>
           <div className="mt-1.5 font-display text-xl">{kq.thongBao}</div>
         </div>
-        {/* Dai VIP: nhin la biet, kem goi y dua khach sang Lan VIP */}
+        {/* Dai VIP: nhin la biet, kem nhac le tan bao sales phu trach ra ho tro don khach */}
         {vip && (
           <div className="px-4 py-2.5 text-center text-ink" style={{ background: "linear-gradient(90deg,#b8902f,#ecd27a,#b8902f)" }} data-vip>
             <div className="font-display text-2xl font-semibold leading-none tracking-[0.35em]">VIP</div>
-            <div className="mt-1 text-xs font-medium">{lan === "Làn VIP" ? "Khách VIP. Đón tiếp theo nghi thức VIP." : "Khách VIP. Mời khách sang Làn VIP."}</div>
+            <div className="mt-1 text-xs font-medium">Khách VIP. Báo sales{kq.guest?.salesOwner ? ` ${kq.guest.salesOwner}` : ""} hỗ trợ đón khách.</div>
           </div>
         )}
         {kq.guest && (
