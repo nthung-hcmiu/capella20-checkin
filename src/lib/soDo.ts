@@ -50,9 +50,11 @@ const HANG: [number, number][] = [
 // Don vi cua tung hang trong khoi. Mot ma: ca ban 22 ghe. Hai ma [bac, nam]: chia doi, moi canh 11 ghe.
 const CHIA_BAN_DAI: Record<string, (string | [string, string])[]> = {
   A: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
-  B: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
+  // B4 (canh san khau) chia cho hai don vi nho: Chloe Gallery canh bac, Claris Palace canh nam.
+  // Doi lai, Riverside Palace nhan D4 nam va D5 bac nen tong ghe cua Riverside khong doi.
+  B: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", ["CHLOE", "CLARIS"], "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
   C: ["GALLERY", "GALLERY", "GALLERY", "GALLERY", ["GALLERY", "BOD"], "BOD", "BOD"],
-  D: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", ["RIVERSIDE", "CHLOE"], ["CLARIS", "CHILL"], "PARKVIEW", "PARKVIEW"],
+  D: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", ["RIVERSIDE", "CHILL"], "PARKVIEW", "PARKVIEW"],
 };
 
 // 12 ban xuong ca 8 ghe, ngoi mot phia huong san khau, chia 4 cum. So ban theo nhan trong ban ve (danh tu trong ra ngoai).
