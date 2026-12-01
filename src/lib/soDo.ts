@@ -49,12 +49,12 @@ const HANG: [number, number][] = [
 ];
 // Don vi cua tung hang trong khoi. Mot ma: ca ban 22 ghe. Hai ma [bac, nam]: chia doi, moi canh 11 ghe.
 const CHIA_BAN_DAI: Record<string, (string | [string, string])[]> = {
-  A: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
+  A: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "PARKVIEW", "RIVERSIDE"],
   // Ba don vi nho ngoi gan nhau o khoi B, canh san khau: B4 bac Chloe Gallery, B4 nam Claris Palace, B5 bac Chill.
-  // Doi lai, Riverside Palace nhan tron D4 va D5 nen tong ghe cua Riverside khong doi.
-  B: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", ["CHLOE", "CLARIS"], ["CHILL", "RIVERSIDE"], "RIVERSIDE", "RIVERSIDE"],
+  // Parkview ngoi hang 6 cua khoi A va B (A6, B6). Doi lai, Riverside Palace nhan ca khoi D nen tong ghe cua Riverside khong doi.
+  B: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", ["CHLOE", "CLARIS"], ["CHILL", "RIVERSIDE"], "PARKVIEW", "RIVERSIDE"],
   C: ["GALLERY", "GALLERY", "GALLERY", "GALLERY", ["GALLERY", "BOD"], "BOD", "BOD"],
-  D: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "PARKVIEW", "PARKVIEW"],
+  D: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
 };
 
 // 12 ban xuong ca 8 ghe, ngoi mot phia huong san khau, chia 4 cum. So ban theo nhan trong ban ve (danh tu trong ra ngoai).
