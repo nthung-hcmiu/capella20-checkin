@@ -27,13 +27,15 @@ export interface BanNgoi {
   canh: "bac" | "nam" | null; // ban dai chia doi: moi don vi mot canh
   ghe: number;
   hop: Hop;
-  nhom: string; // ma venue cua don vi ngoi ban nay, hoac NOI_BO, VIP_CHUNG
+  nhom: string; // ma venue cua don vi ngoi ban nay, hoac NOI_BO, VIP_CHUNG, DU_PHONG
 }
 
 // Nhan su Capella Holdings (nhan theo ten cong ty): chi VIP co cho, o X1 den X4
 export const NOI_BO = "NOI_BO";
 // Khu chung cho khach VIP cua moi don vi
 export const VIP_CHUNG = "VIP_CHUNG";
+// Ban dai chua chia cho don vi nao, de du phong
+export const DU_PHONG = "DU_PHONG";
 
 // Ten viet tat cua don vi ghi tren so do (ma venue trong CSDL -> viet tat)
 export const VIET_TAT: Record<string, string> = {
@@ -48,13 +50,14 @@ const HANG: [number, number][] = [
   [456.0, 511.2], [552.0, 607.2], [646.8, 702.0], [741.6, 796.8], [835.2, 890.4], [930.0, 985.2], [1024.8, 1080.0],
 ];
 // Don vi cua tung hang trong khoi. Mot ma: ca ban 22 ghe. Hai ma [bac, nam]: chia doi, moi canh 11 ghe.
+// Chia theo phia: Riverside Palace ngoi het hai khoi phia tay (A, B). Gallery Hall va Parkview ngoi het khoi D.
+// Cac don vi con lai (Holdings khach, Chloe Gallery, Claris Palace, Chill) ngoi khoi C; ban chua chia cua khoi C de du phong.
 const CHIA_BAN_DAI: Record<string, (string | [string, string])[]> = {
-  A: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "PARKVIEW", "RIVERSIDE"],
-  // Ba don vi nho ngoi gan nhau o khoi B, canh san khau: B4 bac Chloe Gallery, B4 nam Claris Palace, B5 bac Chill.
-  // Parkview ngoi hang 6 cua khoi A va B (A6, B6). Doi lai, Riverside Palace nhan ca khoi D nen tong ghe cua Riverside khong doi.
-  B: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", ["CHLOE", "CLARIS"], ["CHILL", "RIVERSIDE"], "PARKVIEW", "RIVERSIDE"],
-  C: ["GALLERY", "GALLERY", "GALLERY", "GALLERY", ["GALLERY", "BOD"], "BOD", "BOD"],
-  D: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
+  A: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
+  B: ["RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE", "RIVERSIDE"],
+  // Ba don vi nho ngoi gan nhau, ngang san khau: C4 bac Chloe Gallery, C4 nam Claris Palace, C5 bac Chill. Holdings giu C5 nam, C6, C7.
+  C: [DU_PHONG, DU_PHONG, DU_PHONG, ["CHLOE", "CLARIS"], ["CHILL", "BOD"], "BOD", "BOD"],
+  D: ["GALLERY", "GALLERY", "GALLERY", "GALLERY", "GALLERY", "PARKVIEW", "PARKVIEW"],
 };
 
 // 12 ban xuong ca 8 ghe, ngoi mot phia huong san khau, chia 4 cum. So ban theo nhan trong ban ve (danh tu trong ra ngoai).
@@ -165,4 +168,6 @@ export function khuCuaNhom(ma: string): Khu {
 }
 
 // Cac ma venue co khu ban dai tren so do
-export const DON_VI_CO_KHU: string[] = [...new Set(DS_BAN.filter((b) => b.loai === "dai").map((b) => b.nhom))];
+export const DON_VI_CO_KHU: string[] = [...new Set(DS_BAN.filter((b) => b.loai === "dai" && b.nhom !== DU_PHONG).map((b) => b.nhom))];
+// Ban dai de du phong, chua chia cho don vi nao
+export const KHU_DU_PHONG: Khu = khuCuaNhom(DU_PHONG);

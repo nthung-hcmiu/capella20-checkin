@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DS_BAN, NOI_BO, SO_DO, SUC_CHUA, VIP_CHUNG, type BanNgoi } from "@/lib/soDo";
+import { DS_BAN, DU_PHONG, KHU_DU_PHONG, NOI_BO, SO_DO, SUC_CHUA, VIP_CHUNG, type BanNgoi } from "@/lib/soDo";
 import type { DuLieuSoDo } from "@/lib/soDoSoLieu";
 
 // So do chia khu theo don vi. Bam vao mot nhom (hoac mot ban) de to sang khu cua nhom do.
@@ -12,6 +12,8 @@ const TONG_GHE = SUC_CHUA.gheBanDai + SUC_CHUA.gheXuongCa;
 const MAU_NHAT = "#8a8175";
 // Khu chung cua VIP cac don vi: nen vang nhat, khong mang mau cua rieng don vi nao
 const MAU_VIP = { nen: "#f3ead2", vien: "#b99a45", chu: "#5c4a12" };
+// Ban du phong, chua chia cho don vi nao: nen trang, vien dut
+const MAU_DU_PHONG = { nen: "#ffffff", vien: "#b3aaa0", chu: "#6b6255" };
 
 // Ghe so voi so nguoi da xac nhan
 function Chenh({ ghe, xacNhan }: { ghe: number; xacNhan: number | null | undefined }) {
@@ -42,20 +44,22 @@ function VeBan({ b, nhom, chon, bam }: { b: BanNgoi; nhom: Nhom | undefined; cho
   const cx = x + rong / 2;
   const cy = y + cao / 2;
   const chung = b.nhom === VIP_CHUNG;
-  const mauChu = chung ? MAU_VIP.chu : "#ffffff";
-  const nhan = chung ? "VIP đơn vị" : nhom?.vietTat;
+  const duPhong = b.nhom === DU_PHONG;
+  const mauChu = chung ? MAU_VIP.chu : duPhong ? MAU_DU_PHONG.chu : "#ffffff";
+  const nhan = chung ? "VIP đơn vị" : duPhong ? "Dự phòng" : nhom?.vietTat;
   return (
-    <g opacity={!chon || thuocNhom(b, chon) ? 1 : 0.16} className={chung ? undefined : "cursor-pointer"} onClick={() => !chung && nhom && bam(nhom.ma)}>
-      <title>{`Bàn ${b.ten}: ${chung ? "khu chung của khách VIP các đơn vị" : nhom?.ten || b.nhom}, ${b.ghe} ghế`}</title>
+    <g opacity={!chon || thuocNhom(b, chon) ? 1 : 0.16} className={chung || duPhong ? undefined : "cursor-pointer"} onClick={() => !chung && nhom && bam(nhom.ma)}>
+      <title>{`Bàn ${b.ten}: ${chung ? "khu chung của khách VIP các đơn vị" : duPhong ? "dự phòng, chưa chia cho đơn vị nào" : nhom?.ten || b.nhom}, ${b.ghe} ghế`}</title>
       <rect
         x={x}
         y={y}
         width={rong}
         height={cao}
         rx={6}
-        fill={chung ? MAU_VIP.nen : nhom?.mau || "#6b6255"}
-        stroke={chung ? MAU_VIP.vien : "none"}
+        fill={chung ? MAU_VIP.nen : duPhong ? MAU_DU_PHONG.nen : nhom?.mau || "#6b6255"}
+        stroke={chung ? MAU_VIP.vien : duPhong ? MAU_DU_PHONG.vien : "none"}
         strokeWidth={1.5}
+        strokeDasharray={duPhong ? "7 5" : undefined}
       />
       {b.canh ? (
         <text x={cx} y={cy} fontSize={15} fontWeight={600} textAnchor="middle" dominantBaseline="central" fill={mauChu} pointerEvents="none">
@@ -202,7 +206,8 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
           </svg>
         </div>
         <p className="mt-3 text-xs text-ink-muted">
-          Bấm vào một đơn vị hoặc một bàn để tô sáng khu của đơn vị đó. Bàn dài chia đôi thì mỗi đơn vị ngồi một cạnh (bắc hoặc nam). Khu{" "}
+          Bấm vào một đơn vị hoặc một bàn để tô sáng khu của đơn vị đó. Bàn dài chia đôi thì mỗi đơn vị ngồi một cạnh (bắc hoặc nam).
+          {KHU_DU_PHONG.ghe > 0 && ` Bàn viền đứt (${KHU_DU_PHONG.ban}) là bàn dự phòng, chưa chia cho đơn vị nào.`} Khu{" "}
           {khuVipChung.ban} là khu chung của khách VIP mọi đơn vị nên luôn sáng khi chọn một đơn vị.
         </p>
 
@@ -300,6 +305,17 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
               </span>
             </button>
           ))}
+          {KHU_DU_PHONG.ghe > 0 && (
+            <div className="border-t border-ivory-deep px-5 py-3">
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+                <span className="h-2.5 w-2.5 rounded-full border border-dashed border-ink-muted" />
+                Dự phòng, chưa chia
+              </span>
+              <span className="mt-1 block text-xs text-ink-muted">
+                {KHU_DU_PHONG.ban} · {so(KHU_DU_PHONG.ghe)} ghế
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="hidden overflow-x-auto lg:block">
@@ -328,6 +344,20 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
                   {laBtc && <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right"><Chenh ghe={d.banDai.ghe} xacNhan={d.soLieu?.xacNhan.thuong} /></td>}
                 </tr>
               ))}
+              {KHU_DU_PHONG.ghe > 0 && (
+                <tr className="border-t border-ivory-deep align-top text-ink-muted">
+                  <td className="whitespace-nowrap px-5 py-3">
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-full border border-dashed border-ink-muted" />
+                      Dự phòng, chưa chia
+                    </span>
+                  </td>
+                  <td className="px-3 py-3">{KHU_DU_PHONG.ban}</td>
+                  <td className="px-3 py-3 text-right">{so(KHU_DU_PHONG.ghe)}</td>
+                  <td className={`py-3 text-right ${laBtc ? "px-3" : "pl-3 pr-5"}`} />
+                  {laBtc && <td className="py-3 pl-3 pr-5" />}
+                </tr>
+              )}
               <tr className="border-t border-ivory-deep bg-ivory/50 font-medium">
                 <td className="px-5 py-3 text-ink">Tổng</td>
                 <td className="px-3 py-3" />
