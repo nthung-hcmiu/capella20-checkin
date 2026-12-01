@@ -89,7 +89,7 @@ export async function gieoDuLieu(
     }
     for (let i = 1; i <= 12; i++) {
       await prisma.staffUser.create({
-        data: { username: `letan${i}`, hoTen: `Lễ tân ${i}`, vaiTro: "LE_TAN", ca: i <= 6 ? "Ca 1 (17h đến 19h)" : "Ca 2 (19h đến 21h)" },
+        data: { username: `letan${i}`, hoTen: `Lễ tân ${i}`, vaiTro: "LE_TAN" },
       });
     }
   }

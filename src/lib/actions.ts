@@ -468,7 +468,6 @@ export async function taoTaiKhoan(input: {
   hoTen: string;
   username: string;
   vaiTro: string;
-  ca?: string;
   venueId?: string;
   matKhau: string;
   batDoi: boolean;
@@ -494,7 +493,7 @@ export async function taoTaiKhoan(input: {
       hoTen,
       username,
       vaiTro: input.vaiTro,
-      ca: input.vaiTro === "LE_TAN" ? input.ca?.trim() || null : null,
+      ca: null, // le tan khong chia ca nua
       venueId: input.vaiTro === "SALES" ? input.venueId || null : null,
       matKhau: bamMatKhau(input.matKhau),
       doiMatKhau: input.batDoi,
@@ -560,7 +559,6 @@ export async function taoNhieuTaiKhoan(input: {
   danhSach: string;
   vaiTro: string;
   venueId?: string;
-  ca?: string;
 }): Promise<{ ok: boolean; thongBao: string; ds: TaiKhoanMoi[] }> {
   await batBuocQuanTri();
   if (!["SALES", "LE_TAN"].includes(input.vaiTro)) return { ok: false, thongBao: "Chỉ tạo hàng loạt cho sales hoặc lễ tân.", ds: [] };
@@ -591,7 +589,7 @@ export async function taoNhieuTaiKhoan(input: {
         username,
         vaiTro: input.vaiTro,
         venueId: input.vaiTro === "SALES" ? input.venueId || null : null,
-        ca: input.vaiTro === "LE_TAN" ? input.ca?.trim() || null : null,
+        ca: null, // le tan khong chia ca nua
         matKhau: bamMatKhau(matKhau),
         doiMatKhau: true,
       },

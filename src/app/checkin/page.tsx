@@ -27,7 +27,7 @@ export default async function CheckinPage() {
           </Link>
         </div>
       )}
-      <CheckinApp ten={u.hoTen} ca={u.ca} />
+      <CheckinApp ten={u.hoTen} />
     </div>
   );
 }

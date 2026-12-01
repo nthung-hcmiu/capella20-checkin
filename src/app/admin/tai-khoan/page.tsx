@@ -29,7 +29,6 @@ export default async function TaiKhoanPage() {
         hoTen: t.hoTen,
         vaiTro: t.vaiTro,
         quanTri: t.vaiTro === "ADMIN" && t.quanTri,
-        ca: t.ca,
         venueId: t.venueId,
         venueTen: t.venue?.ten ?? null,
         venueBtc: t.vaiTro === "ADMIN" && !t.quanTri ? (t.venueBtc || "").split(",").filter(Boolean) : [],

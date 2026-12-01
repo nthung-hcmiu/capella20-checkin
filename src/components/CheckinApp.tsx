@@ -58,7 +58,8 @@ const loaiCua = (kq: KetQua): LoaiBao => (kq.ok ? "xanh" : kq.ketQua === "TRUNG_
 const TU_DONG_NHANH = 2500;
 const TU_DONG_CHAM = 4000;
 
-export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
+// Le tan khong chia ca: moi nguoi truc suot su kien, chi chon lan phu trach
+export function CheckinApp({ ten }: { ten: string }) {
   const [lan, setLan] = useState<string | null>(null);
   const [che, setChe] = useState<Che>("so");
   const [kq, setKq] = useState<KetQua | null>(null);
@@ -145,10 +146,9 @@ export function CheckinApp({ ten, ca }: { ten: string; ca: string | null }) {
     return (
       <div className="mx-auto max-w-sm px-5 py-10">
         <div className="card p-7">
-          <h1 className="font-display text-xl text-ink">Vào ca check in</h1>
+          <h1 className="font-display text-xl text-ink">Bắt đầu check in</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            {ten}
-            {ca ? ` · ${ca}` : ""}. Chọn làn bạn phụ trách.
+            {ten}. Chọn làn bạn phụ trách.
           </p>
           <div className="mt-5 grid grid-cols-2 gap-2">
             {LAN_CHECKIN.map((l) => (

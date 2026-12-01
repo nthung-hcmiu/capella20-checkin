@@ -40,7 +40,7 @@ const MODULES = [
     href: "/checkin",
     ma: "D",
     ten: "App check in",
-    thietBi: "Lễ tân theo ca",
+    thietBi: "Lễ tân, trực suốt sự kiện",
     mo: "Quét QR, nhập số, tìm tên hoặc số điện thoại. Mỗi mã chỉ check in một lần.",
     mau: "#3a5a6b",
     vaiTro: ["ADMIN", "LE_TAN", "QL_CHECKIN"],

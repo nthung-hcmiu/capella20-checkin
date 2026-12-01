@@ -15,7 +15,6 @@ export interface TaiKhoanRow {
   hoTen: string;
   vaiTro: string;
   quanTri: boolean;
-  ca: string | null;
   venueId: string | null;
   venueTen: string | null;
   venueBtc: string[]; // BTC: cac venue duoc giao, rong = moi venue
@@ -223,7 +222,6 @@ function Dong({ t, onKq, quanTri, venues }: { t: TaiKhoanRow; onKq: (k: KetQua) 
           </div>
           <div className="text-xs text-ink-muted">
             <span className="font-mono">{t.username}</span>
-            {t.ca ? ` · ${t.ca}` : ""}
           </div>
         </div>
         {laBtcThuong &&
@@ -403,7 +401,6 @@ function FormThem({ venues, onKq, onXong }: { venues: VenueOpt[]; onKq: (k: KetQ
         hoTen: chuanHoTen(hoTen),
         username,
         vaiTro,
-        ca: String(fd.get("ca") || ""),
         venueId: String(fd.get("venueId") || ""),
         matKhau: mk,
         batDoi: fd.get("batDoi") === "on",
@@ -461,12 +458,6 @@ function FormThem({ venues, onKq, onXong }: { venues: VenueOpt[]; onKq: (k: KetQ
                 </option>
               ))}
             </select>
-          </div>
-        )}
-        {vaiTro === "LE_TAN" && (
-          <div>
-            <label className="label">Ca trực</label>
-            <input name="ca" className="input" placeholder="Ca 1 (17h đến 19h)" />
           </div>
         )}
         <div>

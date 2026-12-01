@@ -145,8 +145,8 @@ const HUONG_DAN: VaiTro[] = [
       {
         tieuDe: "Check in",
         buoc: [
-          ["Vào ca", "Đăng nhập > chọn làn phụ trách."],
-          ["Quét QR", "Tab Quét QR > Bật camera một lần đầu ca > hướng vào QR trên thiệp online ở điện thoại của khách. Camera luôn bật: quét xong, màn kết quả tự đóng và quay lại camera để quét khách kế tiếp, không cần bấm. Dùng được trên iPhone (Safari, Chrome) và Android. Mở app bằng trình duyệt, không mở link trong Zalo hay Facebook."],
+          ["Bắt đầu", "Đăng nhập > chọn làn phụ trách. Lễ tân không chia ca: mỗi người trực làn của mình suốt sự kiện."],
+          ["Quét QR", "Tab Quét QR > Bật camera một lần lúc bắt đầu > hướng vào QR trên thiệp online ở điện thoại của khách. Camera luôn bật: quét xong, màn kết quả tự đóng và quay lại camera để quét khách kế tiếp, không cần bấm. Dùng được trên iPhone (Safari, Chrome) và Android. Mở app bằng trình duyệt, không mở link trong Zalo hay Facebook."],
           ["Số của khách đi kèm", "Khách đi kèm có số riêng dạng 1004-2. Gõ 1004-2 (bàn phím số không có dấu gạch thì gõ 1004.2 hoặc 1004,2) để check in đúng người đó. Gõ 1004 là check in cả thiệp, mặc định đủ số người."],
           ["Nhập số", "Tab Nhập số > gõ số thứ tự trên thiệp > Check in. Dùng khi khách mang thiệp giấy (chỉ có số thứ tự, không có QR), QR mờ, màn hình khách quá tối hoặc camera chưa được cho phép."],
           ["Tìm tên", "Tab Tìm tên / SĐT > gõ tên khách, tên công ty hoặc SĐT > chọn khách."],
