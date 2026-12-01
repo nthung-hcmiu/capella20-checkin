@@ -7,6 +7,7 @@ const MUC = [
   { href: "/sales/tong-quan", ten: "Tổng quan" },
   { href: "/sales", ten: "Khách của tôi" },
   { href: "/sales/nhap", ten: "Nhập danh sách" },
+  { href: "/sales/so-do", ten: "Sơ đồ chỗ ngồi" },
 ];
 
 export function SalesNav() {
