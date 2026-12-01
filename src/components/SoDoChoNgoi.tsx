@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DS_BAN, SO_DO, SUC_CHUA, type BanNgoi } from "@/lib/soDo";
-import type { DonViSoDo, DuLieuSoDo } from "@/lib/soDoSoLieu";
+import { DS_BAN, NOI_BO, SO_DO, SUC_CHUA, VIP_CHUNG, type BanNgoi } from "@/lib/soDo";
+import type { DuLieuSoDo } from "@/lib/soDoSoLieu";
 
-// So do chia khu theo don vi. Bam vao mot don vi (hoac mot ban) de to sang khu cua don vi do.
+// So do chia khu theo don vi. Bam vao mot nhom (hoac mot ban) de to sang khu cua nhom do.
 // "btc": hien so xac nhan cua ca don vi va so ghe thieu, du. "sales": hien khach do chinh nguoi xem phu trach.
 
 const so = (n: number) => n.toLocaleString("vi-VN");
 const TONG_GHE = SUC_CHUA.gheBanDai + SUC_CHUA.gheXuongCa;
 const MAU_NHAT = "#8a8175";
+// Khu chung cua VIP cac don vi: nen vang nhat, khong mang mau cua rieng don vi nao
+const MAU_VIP = { nen: "#f3ead2", vien: "#b99a45", chu: "#5c4a12" };
 
 // Ghe so voi so nguoi da xac nhan
 function Chenh({ ghe, xacNhan }: { ghe: number; xacNhan: number | null | undefined }) {
@@ -20,7 +22,17 @@ function Chenh({ ghe, xacNhan }: { ghe: number; xacNhan: number | null | undefin
   return <span className="text-ink-muted">vừa đủ</span>;
 }
 
-function VeBan({ b, theoMa, chon, bam }: { b: BanNgoi; theoMa: Map<string, DonViSoDo>; chon: string | null; bam: (ma: string) => void }) {
+// Ban cua nhom dang chon: ban cua chinh nhom do; chon mot don vi thi khu VIP chung cung sang
+const thuocNhom = (b: BanNgoi, chon: string) => b.nhom === chon || (b.nhom === VIP_CHUNG && chon !== NOI_BO);
+
+interface Nhom {
+  ma: string;
+  ten: string;
+  vietTat: string;
+  mau: string;
+}
+
+function VeBan({ b, nhom, chon, bam }: { b: BanNgoi; nhom: Nhom | undefined; chon: string | null; bam: (ma: string) => void }) {
   const [x0, y0, x1, y1] = b.hop;
   // Ban chia doi: hai nua sat nhau o giua de van nhin ra mot ban
   const x = x0 + 3;
@@ -29,64 +41,30 @@ function VeBan({ b, theoMa, chon, bam }: { b: BanNgoi; theoMa: Map<string, DonVi
   const cao = y1 - y0 - (b.canh ? 4 : 6);
   const cx = x + rong / 2;
   const cy = y + cao / 2;
-  const coChon = !chon || b.chia.some((c) => c.donVi === chon);
-  const chinh = b.chia[0].donVi ? theoMa.get(b.chia[0].donVi) : undefined;
-  const chung = b.chia.length > 1;
-  const moTa = b.chia.map((c) => `${c.donVi ? theoMa.get(c.donVi)?.ten || c.donVi : "dự phòng"} ${c.ghe} ghế`).join(", ");
-
-  const nhom = { opacity: coChon ? 1 : 0.16, className: "cursor-pointer" };
-  const tieuDe = <title>{`Bàn ${b.ten}: ${moTa}`}</title>;
-
-  // Ban chung nhieu don vi: nen trang, moi ghe mot o mau cua don vi o day ban, ghe du phong de trong
-  if (chung) {
-    const caoO = 16;
-    const rongO = rong / b.ghe;
-    let viTri = 0;
-    return (
-      <g {...nhom}>
-        {tieuDe}
-        <rect x={x} y={y} width={rong} height={cao} rx={6} fill="#ffffff" stroke="#b9b0a3" strokeWidth={1.5} />
-        {b.chia.flatMap((c) => {
-          const dv = c.donVi ? theoMa.get(c.donVi) : undefined;
-          return Array.from({ length: c.ghe }, () => {
-            const i = viTri++;
-            return (
-              <rect
-                key={i}
-                x={x + i * rongO + 2}
-                y={y + cao - caoO - 4}
-                width={rongO - 4}
-                height={caoO}
-                rx={3}
-                fill={dv ? dv.mau : "#ffffff"}
-                stroke={dv ? "none" : "#b9b0a3"}
-                strokeDasharray={dv ? undefined : "3 3"}
-                opacity={dv && chon && dv.ma !== chon ? 0.2 : 1}
-                onClick={dv ? () => bam(dv.ma) : undefined}
-              />
-            );
-          });
-        })}
-        <g textAnchor="middle" fill="#1a1613" pointerEvents="none">
-          <text x={cx} y={y + 18} fontSize={22} fontWeight={700} dominantBaseline="central">{b.ten}</text>
-          <text x={cx} y={y + 40} fontSize={15} dominantBaseline="central" fill="#6b6255">bàn chung · {b.ghe} ghế</text>
-        </g>
-      </g>
-    );
-  }
-
+  const chung = b.nhom === VIP_CHUNG;
+  const mauChu = chung ? MAU_VIP.chu : "#ffffff";
+  const nhan = chung ? "VIP đơn vị" : nhom?.vietTat;
   return (
-    <g {...nhom} onClick={() => chinh && bam(chinh.ma)}>
-      {tieuDe}
-      <rect x={x} y={y} width={rong} height={cao} rx={6} fill={chinh?.mau || "#6b6255"} />
+    <g opacity={!chon || thuocNhom(b, chon) ? 1 : 0.16} className={chung ? undefined : "cursor-pointer"} onClick={() => !chung && nhom && bam(nhom.ma)}>
+      <title>{`Bàn ${b.ten}: ${chung ? "khu chung của khách VIP các đơn vị" : nhom?.ten || b.nhom}, ${b.ghe} ghế`}</title>
+      <rect
+        x={x}
+        y={y}
+        width={rong}
+        height={cao}
+        rx={6}
+        fill={chung ? MAU_VIP.nen : nhom?.mau || "#6b6255"}
+        stroke={chung ? MAU_VIP.vien : "none"}
+        strokeWidth={1.5}
+      />
       {b.canh ? (
-        <text x={cx} y={cy} fontSize={15} fontWeight={600} textAnchor="middle" dominantBaseline="central" fill="#ffffff" pointerEvents="none">
-          {b.ten} · {chinh?.vietTat} · {b.ghe} ghế
+        <text x={cx} y={cy} fontSize={15} fontWeight={600} textAnchor="middle" dominantBaseline="central" fill={mauChu} pointerEvents="none">
+          {b.ten} · {nhan} · {b.ghe} ghế
         </text>
       ) : (
-        <g textAnchor="middle" fill="#ffffff" pointerEvents="none">
+        <g textAnchor="middle" fill={mauChu} pointerEvents="none">
           <text x={cx} y={cy - 9} fontSize={22} fontWeight={700} dominantBaseline="central">{b.ten}</text>
-          <text x={cx} y={cy + 13} fontSize={15} dominantBaseline="central" opacity={0.92}>{chinh?.vietTat} · {b.ghe} ghế</text>
+          <text x={cx} y={cy + 13} fontSize={15} dominantBaseline="central" opacity={0.92}>{nhan} · {b.ghe} ghế</text>
         </g>
       )}
     </g>
@@ -94,70 +72,82 @@ function VeBan({ b, theoMa, chon, bam }: { b: BanNgoi; theoMa: Map<string, DonVi
 }
 
 export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; cheDo: "btc" | "sales"; chonSan?: string | null }) {
-  const { donVi, ngoaiSoDo } = duLieu;
-  const [chon, setChon] = useState<string | null>(chonSan && donVi.some((d) => d.ma === chonSan) ? chonSan : null);
+  const { donVi, noiBo, khuVipChung, ngoaiSoDo } = duLieu;
+  const cacNhom: Nhom[] = [noiBo, ...donVi];
+  const theoMa = new Map(cacNhom.map((n) => [n.ma, n]));
+  const [chon, setChon] = useState<string | null>(chonSan && theoMa.has(chonSan) ? chonSan : null);
   const bam = (ma: string) => setChon((c) => (c === ma ? null : ma));
-  const theoMa = new Map(donVi.map((d) => [d.ma, d]));
-  const dangChon = chon ? theoMa.get(chon) : undefined;
+  const dvChon = donVi.find((d) => d.ma === chon);
   const laBtc = cheDo === "btc";
   const k = SO_DO.khung;
 
-  // Dien thoai: so do rong hon man hinh. Dua khu cua don vi dang chon (hoac san khau) vao giua khung nhin.
+  // Dien thoai: so do rong hon man hinh. Dua khu cua nhom dang chon (hoac san khau) vao giua khung nhin.
   const khungCuon = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = khungCuon.current;
     if (!el || el.scrollWidth <= el.clientWidth) return;
-    const cua = chon ? DS_BAN.filter((b) => b.chia.some((c) => c.donVi === chon)) : [];
+    // Mot don vi: can theo khu ban dai cua don vi do, khu VIP chung o giua van nam trong tam nhin
+    const cua = chon ? DS_BAN.filter((b) => b.nhom === chon) : [];
     const tam = cua.length ? (Math.min(...cua.map((b) => b.hop[0])) + Math.max(...cua.map((b) => b.hop[2]))) / 2 : SO_DO.sanKhau.x;
     el.scrollTo({ left: ((tam - k.x) / k.rong) * el.scrollWidth - el.clientWidth / 2, behavior: "smooth" });
   }, [chon, k.x, k.rong]);
 
-  const duSoLieu = donVi.every((d) => d.xacNhan);
-  const tong = donVi.reduce(
-    (t, d) => ({
-      gheVip: t.gheVip + d.gheVip, gheThuong: t.gheThuong + d.gheThuong,
-      xnVip: t.xnVip + (d.xacNhan?.vip || 0), xnThuong: t.xnThuong + (d.xacNhan?.thuong || 0),
-      thiep: t.thiep + (d.thiep ? d.thiep.vip + d.thiep.thuong : 0),
-    }),
-    { gheVip: 0, gheThuong: 0, xnVip: 0, xnThuong: 0, thiep: 0 }
-  );
-  const tongXn = tong.xnVip + tong.xnThuong;
+  // Tong: chi tinh duoc khi nguoi xem thay so lieu cua moi nhom
+  const duSoLieu = !!noiBo.soLieu && donVi.every((d) => d.soLieu);
+  const vipDonVi = donVi.reduce((t, d) => ({ xn: t.xn + (d.soLieu?.xacNhan.vip || 0), thiep: t.thiep + (d.soLieu?.thiep.vip || 0) }), { xn: 0, thiep: 0 });
+  const thuong = donVi.reduce((t, d) => ({ xn: t.xn + (d.soLieu?.xacNhan.thuong || 0), thiep: t.thiep + (d.soLieu?.thiep.thuong || 0) }), { xn: 0, thiep: 0 });
+  const nb = noiBo.soLieu;
+  // Nguoi can xep cho: khong tinh nhan su noi bo khong phai VIP
+  const canXep = (nb?.xacNhan.vip || 0) + vipDonVi.xn + thuong.xn;
+  const tongThiep = (nb ? nb.thiep.vip + nb.thiep.thuong : 0) + vipDonVi.thiep + thuong.thiep;
   const nhanXn = laBtc ? "Xác nhận" : "Khách của tôi";
+  const chiTietVip = donVi.filter((d) => d.soLieu && d.soLieu.thiep.vip > 0).map((d) => `${d.vietTat} ${so(d.soLieu!.xacNhan.vip)}`).join(" · ");
 
   // Mot o so nguoi xac nhan: so chinh la xac nhan, dong phu la so thiep
-  const oXacNhan = (d: DonViSoDo, khu: "vip" | "thuong") =>
-    d.xacNhan && d.thiep ? (
-      <>
-        <span className="text-ink">{so(d.xacNhan[khu])}</span>
-        {d.thiep[khu] > 0 && <span className="block text-[11px] text-ink-muted">{so(d.thiep[khu])} thiệp</span>}
-      </>
-    ) : (
+  const oSo = (xn: number | undefined, thiep: number | undefined) =>
+    xn == null || thiep == null ? (
       <span className="text-ink-muted">-</span>
+    ) : (
+      <>
+        <span className="text-ink">{so(xn)}</span>
+        {thiep > 0 && <span className="block text-[11px] text-ink-muted">{so(thiep)} thiệp</span>}
+      </>
     );
+  // Cau "N xac nhan tren M thiep" cho dien thoai va o chi tiet
+  const cauSo = (xn: number, thiep: number) => `${laBtc ? "" : "khách của tôi: "}${so(xn)} xác nhận trên ${so(thiep)} thiệp`;
+
+  const khuVip = [
+    { ma: NOI_BO, ten: noiBo.ten, mau: noiBo.mau, khu: noiBo.khuVip, xn: nb?.xacNhan.vip, thiep: nb?.thiep.vip, phu: "Chỉ VIP của Capella Holdings có chỗ" },
+    {
+      ma: null, ten: "VIP các đơn vị", mau: MAU_VIP.vien, khu: khuVipChung,
+      xn: duSoLieu || !laBtc ? vipDonVi.xn : undefined, thiep: duSoLieu || !laBtc ? vipDonVi.thiep : undefined,
+      phu: chiTietVip ? `Ngồi chung, không chia theo đơn vị. Xác nhận: ${chiTietVip}` : "Ngồi chung, không chia theo đơn vị",
+    },
+  ];
 
   return (
     <div className="space-y-5 lg:space-y-7">
       <div>
         <h1 className="font-display text-2xl text-ink">Sơ đồ chỗ ngồi</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Chia khu vực theo đơn vị, chưa xếp ghế cho từng khách. Khách VIP ngồi bàn xương cá quanh sân khấu, khách thường ngồi bàn dài của đơn vị
-          mình. {SO_DO.phuongAn}, {SO_DO.banVe}.
+          Chia khu vực theo đơn vị, chưa xếp ghế cho từng khách. Khách thường ngồi bàn dài của đơn vị mình. Khách VIP của các đơn vị ngồi chung khu
+          bàn xương cá {khuVipChung.ban}. Nội bộ Capella Holdings chỉ VIP có chỗ, ở {noiBo.khuVip.ban}. {SO_DO.phuongAn}, {SO_DO.banVe}.
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <The nhan="Tổng số ghế" gt={so(TONG_GHE)} phu={`${SUC_CHUA.banDai + SUC_CHUA.banXuongCa} bàn`} />
         <The nhan="Bàn dài, khách thường" gt={so(SUC_CHUA.gheBanDai)} phu={`${SUC_CHUA.banDai} bàn, mỗi bàn 22 ghế`} />
-        <The nhan="Bàn xương cá, VIP" gt={so(SUC_CHUA.gheXuongCa)} phu={`${SUC_CHUA.banXuongCa} bàn, mỗi bàn 8 ghế`} />
+        <The nhan="Bàn xương cá, VIP" gt={so(SUC_CHUA.gheXuongCa)} phu={`${so(noiBo.khuVip.ghe)} ghế nội bộ, ${so(khuVipChung.ghe)} ghế VIP đơn vị`} />
         {laBtc ? (
           <The
-            nhan="Đã xác nhận tham dự"
-            gt={duSoLieu ? so(tongXn) : "-"}
-            phu={duSoLieu ? (tongXn > TONG_GHE ? `thiếu ${so(tongXn - TONG_GHE)} ghế` : `còn dư ${so(TONG_GHE - tongXn)} ghế`) : "chỉ xem được một số đơn vị"}
-            canhBao={duSoLieu && tongXn > TONG_GHE}
+            nhan="Xác nhận cần xếp chỗ"
+            gt={duSoLieu ? so(canXep) : "-"}
+            phu={duSoLieu ? (canXep > TONG_GHE ? `thiếu ${so(canXep - TONG_GHE)} ghế` : `còn dư ${so(TONG_GHE - canXep)} ghế`) : "chỉ xem được một số đơn vị"}
+            canhBao={duSoLieu && canXep > TONG_GHE}
           />
         ) : (
-          <The nhan="Khách của tôi đã xác nhận" gt={so(tongXn)} phu={`trên ${so(tong.thiep)} thiệp tôi phụ trách`} />
+          <The nhan="Khách của tôi cần xếp chỗ" gt={so(canXep)} phu={`đã xác nhận, trên ${so(tongThiep)} thiệp tôi phụ trách`} />
         )}
       </div>
 
@@ -171,7 +161,7 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
           >
             Tất cả
           </button>
-          {donVi.map((d) => (
+          {cacNhom.map((d) => (
             <button
               key={d.ma}
               type="button"
@@ -186,7 +176,6 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
           ))}
         </div>
 
-        {/* Dien thoai: so do rong hon man hinh, keo ngang de xem */}
         <p className="mt-3 text-xs text-ink-muted lg:hidden">Kéo ngang để xem hết sơ đồ.</p>
         <div ref={khungCuon} className="-mx-4 mt-2 overflow-x-auto px-4 lg:mx-0 lg:mt-4 lg:px-0">
           <svg
@@ -208,69 +197,91 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
               Sân khấu
             </text>
             {DS_BAN.map((b) => (
-              <VeBan key={b.id} b={b} theoMa={theoMa} chon={chon} bam={bam} />
+              <VeBan key={b.id} b={b} nhom={theoMa.get(b.nhom)} chon={chon} bam={bam} />
             ))}
           </svg>
         </div>
         <p className="mt-3 text-xs text-ink-muted">
-          Bấm vào một đơn vị hoặc một bàn để tô sáng khu của đơn vị đó. Bàn dài chia đôi thì mỗi đơn vị ngồi một cạnh (bắc hoặc nam). Bàn X12 là bàn
-          chung, còn {SUC_CHUA.gheDuPhong} ghế dự phòng.
+          Bấm vào một đơn vị hoặc một bàn để tô sáng khu của đơn vị đó. Bàn dài chia đôi thì mỗi đơn vị ngồi một cạnh (bắc hoặc nam). Khu{" "}
+          {khuVipChung.ban} là khu chung của khách VIP mọi đơn vị nên luôn sáng khi chọn một đơn vị.
         </p>
 
-        {dangChon && (
+        {chon && (
           <div className="mt-4 rounded-xl border border-ivory-deep bg-ivory/60 p-4">
             <div className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: dangChon.mau }} />
-              <h2 className="font-display text-lg text-ink">{dangChon.ten}</h2>
+              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: theoMa.get(chon)?.mau }} />
+              <h2 className="font-display text-lg text-ink">{theoMa.get(chon)?.ten}</h2>
             </div>
             <div className="mt-3 grid gap-3 text-sm lg:grid-cols-2">
-              {(["vip", "thuong"] as const).map((khu) => {
-                const ghe = khu === "vip" ? dangChon.gheVip : dangChon.gheThuong;
-                const ban = khu === "vip" ? dangChon.banVip : dangChon.banThuong;
-                return (
-                  <div key={khu}>
-                    <div className="text-[11px] uppercase tracking-wider text-ink-muted">{khu === "vip" ? "Khách VIP, bàn xương cá" : "Khách thường, bàn dài"}</div>
-                    {ghe > 0 ? (
-                      <>
-                        <div className="mt-0.5 font-medium text-ink">{ban}</div>
-                        <div className="mt-0.5 text-ink-soft">
-                          {so(ghe)} ghế
-                          {dangChon.xacNhan && dangChon.thiep && (laBtc || dangChon.thiep[khu] > 0) && (
-                            <>
-                              {" · "}
-                              {laBtc ? "" : "khách của tôi: "}
-                              {so(dangChon.xacNhan[khu])} xác nhận trên {so(dangChon.thiep[khu])} thiệp
-                              {laBtc && (
-                                <>
-                                  {" · "}
-                                  <Chenh ghe={ghe} xacNhan={dangChon.xacNhan[khu]} />
-                                </>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <div className="mt-0.5 text-ink-soft">
-                        Chưa có khu riêng
-                        {dangChon.thiep && dangChon.thiep[khu] > 0 ? `, đang có ${so(dangChon.thiep[khu])} thiệp` : ""}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {chon === NOI_BO ? (
+                <>
+                  <ChiTiet nhan="VIP, bàn xương cá" ban={noiBo.khuVip.ban}>
+                    {so(noiBo.khuVip.ghe)} ghế
+                    {nb && (laBtc || nb.thiep.vip > 0) && <> · {cauSo(nb.xacNhan.vip, nb.thiep.vip)}</>}
+                    {nb && laBtc && <> · <Chenh ghe={noiBo.khuVip.ghe} xacNhan={nb.xacNhan.vip} /></>}
+                  </ChiTiet>
+                  <ChiTiet nhan="Không phải VIP" ban="Không xếp chỗ">
+                    {nb ? cauSo(nb.xacNhan.thuong, nb.thiep.thuong) : "Không xem được số liệu"}
+                  </ChiTiet>
+                </>
+              ) : (
+                dvChon && (
+                  <>
+                    <ChiTiet nhan="Khách VIP, bàn xương cá" ban={`${khuVipChung.ban}, ngồi chung với VIP các đơn vị khác`}>
+                      {so(khuVipChung.ghe)} ghế chung
+                      {dvChon.soLieu && (laBtc || dvChon.soLieu.thiep.vip > 0) && <> · {cauSo(dvChon.soLieu.xacNhan.vip, dvChon.soLieu.thiep.vip)}</>}
+                    </ChiTiet>
+                    <ChiTiet nhan="Khách thường, bàn dài" ban={dvChon.banDai.ban}>
+                      {so(dvChon.banDai.ghe)} ghế
+                      {dvChon.soLieu && (laBtc || dvChon.soLieu.thiep.thuong > 0) && <> · {cauSo(dvChon.soLieu.xacNhan.thuong, dvChon.soLieu.thiep.thuong)}</>}
+                      {dvChon.soLieu && laBtc && <> · <Chenh ghe={dvChon.banDai.ghe} xacNhan={dvChon.soLieu.xacNhan.thuong} /></>}
+                    </ChiTiet>
+                  </>
+                )
+              )}
             </div>
           </div>
         )}
       </div>
 
+      {/* Khu VIP: hai khu, khong chia theo tung don vi */}
       <div className="card overflow-hidden">
         <div className="px-5 py-4">
-          <h2 className="font-display text-lg text-ink">Khu vực theo đơn vị</h2>
+          <h2 className="font-display text-lg text-ink">Khu VIP, bàn xương cá</h2>
+          <p className="text-xs text-ink-muted">
+            {laBtc ? "Số xác nhận đếm theo người, cập nhật theo danh sách khách hiện tại." : "Số ghế là của cả khu. Số xác nhận chỉ đếm khách do bạn phụ trách."}
+          </p>
+        </div>
+        {khuVip.map((r) => (
+          <div
+            key={r.ten}
+            onClick={r.ma ? () => bam(r.ma) : undefined}
+            className={`flex flex-wrap items-start justify-between gap-x-6 gap-y-1 border-t border-ivory-deep px-5 py-3 ${r.ma ? "cursor-pointer hover:bg-ivory/50" : ""} ${r.ma && chon === r.ma ? "bg-ivory/70" : ""}`}
+          >
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.mau }} />
+                {r.ten}
+              </span>
+              <div className="mt-0.5 text-xs text-ink-muted">{r.phu}</div>
+            </div>
+            <div className="flex shrink-0 gap-6 text-right text-sm">
+              <Cot nhan="Bàn">{r.khu.ban}</Cot>
+              <Cot nhan="Ghế">{so(r.khu.ghe)}</Cot>
+              <Cot nhan={nhanXn}>{oSo(r.xn, r.thiep)}</Cot>
+              {laBtc && <Cot nhan="Thiếu, dư"><Chenh ghe={r.khu.ghe} xacNhan={r.xn} /></Cot>}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="px-5 py-4">
+          <h2 className="font-display text-lg text-ink">Khách thường, bàn dài theo đơn vị</h2>
           <p className="text-xs text-ink-muted">
             {laBtc
-              ? "Số xác nhận đếm theo người, cập nhật theo danh sách khách hiện tại. Thiếu hoặc dư là số ghế so với số người đã xác nhận."
-              : "Số ghế là của cả đơn vị. Cột khách của tôi chỉ đếm khách do bạn phụ trách: số người đã xác nhận và số thiệp."}
+              ? "Không tính khách VIP và nhân sự nội bộ Capella Holdings. Thiếu hoặc dư là số ghế so với số người đã xác nhận."
+              : "Số ghế là của cả đơn vị. Cột khách của tôi chỉ đếm khách thường do bạn phụ trách: số người đã xác nhận và số thiệp."}
           </p>
         </div>
 
@@ -282,27 +293,11 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: d.mau }} />
                 {d.ten}
               </span>
-              {(["vip", "thuong"] as const).map((khu) => {
-                const ghe = khu === "vip" ? d.gheVip : d.gheThuong;
-                const ban = khu === "vip" ? d.banVip : d.banThuong;
-                return (
-                  <span key={khu} className="mt-1 block text-xs text-ink-muted">
-                    <span className="text-ink-soft">{khu === "vip" ? "VIP" : "Thường"}:</span> {ghe > 0 ? `${ban} · ${so(ghe)} ghế` : "chưa có khu"}
-                    {d.xacNhan && d.thiep && (laBtc || d.thiep[khu] > 0) && (
-                      <>
-                        {" · "}
-                        {laBtc ? `${so(d.xacNhan[khu])} xác nhận` : `khách của tôi: ${so(d.xacNhan[khu])} xác nhận trên ${so(d.thiep[khu])} thiệp`}
-                        {laBtc && ghe + d.xacNhan[khu] > 0 && (
-                          <>
-                            {" · "}
-                            <Chenh ghe={ghe} xacNhan={d.xacNhan[khu]} />
-                          </>
-                        )}
-                      </>
-                    )}
-                  </span>
-                );
-              })}
+              <span className="mt-1 block text-xs text-ink-muted">
+                {d.banDai.ban} · {so(d.banDai.ghe)} ghế
+                {d.soLieu && (laBtc || d.soLieu.thiep.thuong > 0) && <> · {cauSo(d.soLieu.xacNhan.thuong, d.soLieu.thiep.thuong)}</>}
+                {d.soLieu && laBtc && <> · <Chenh ghe={d.banDai.ghe} xacNhan={d.soLieu.xacNhan.thuong} /></>}
+              </span>
             </button>
           ))}
         </div>
@@ -312,11 +307,7 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
             <thead>
               <tr className="text-left text-xs uppercase tracking-wider text-ink-muted">
                 <th className="px-5 py-3 font-medium">Đơn vị</th>
-                <th className="px-3 py-3 font-medium">Bàn VIP</th>
-                <th className="whitespace-nowrap px-3 py-3 text-right font-medium">Ghế</th>
-                <th className="whitespace-nowrap px-3 py-3 text-right font-medium">{nhanXn}</th>
-                {laBtc && <th className="whitespace-nowrap px-3 py-3 text-right font-medium">Thiếu, dư</th>}
-                <th className="border-l border-ivory-deep px-3 py-3 font-medium">Bàn khách thường</th>
+                <th className="px-3 py-3 font-medium">Bàn</th>
                 <th className="whitespace-nowrap px-3 py-3 text-right font-medium">Ghế</th>
                 <th className={`whitespace-nowrap py-3 text-right font-medium ${laBtc ? "px-3" : "pl-3 pr-5"}`}>{nhanXn}</th>
                 {laBtc && <th className="whitespace-nowrap py-3 pl-3 pr-5 text-right font-medium">Thiếu, dư</th>}
@@ -331,44 +322,53 @@ export function SoDoChoNgoi({ duLieu, cheDo, chonSan }: { duLieu: DuLieuSoDo; ch
                       {d.ten}
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-ink-soft">{d.banVip || "-"}</td>
-                  <td className="px-3 py-3 text-right">{d.gheVip ? so(d.gheVip) : "-"}</td>
-                  <td className="px-3 py-3 text-right">{oXacNhan(d, "vip")}</td>
-                  {laBtc && <td className="whitespace-nowrap px-3 py-3 text-right">{d.gheVip + (d.xacNhan?.vip || 0) > 0 ? <Chenh ghe={d.gheVip} xacNhan={d.xacNhan?.vip} /> : "-"}</td>}
-                  <td className="border-l border-ivory-deep px-3 py-3 text-ink-soft">{d.banThuong || "-"}</td>
-                  <td className="px-3 py-3 text-right">{d.gheThuong ? so(d.gheThuong) : "-"}</td>
-                  <td className={`py-3 text-right ${laBtc ? "px-3" : "pl-3 pr-5"}`}>{oXacNhan(d, "thuong")}</td>
-                  {laBtc && <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right"><Chenh ghe={d.gheThuong} xacNhan={d.xacNhan?.thuong} /></td>}
+                  <td className="px-3 py-3 text-ink-soft">{d.banDai.ban}</td>
+                  <td className="px-3 py-3 text-right">{so(d.banDai.ghe)}</td>
+                  <td className={`py-3 text-right ${laBtc ? "px-3" : "pl-3 pr-5"}`}>{oSo(d.soLieu?.xacNhan.thuong, d.soLieu?.thiep.thuong)}</td>
+                  {laBtc && <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right"><Chenh ghe={d.banDai.ghe} xacNhan={d.soLieu?.xacNhan.thuong} /></td>}
                 </tr>
               ))}
-              <tr className="border-t border-ivory-deep text-ink-muted">
-                <td className="px-5 py-3">Ghế dự phòng</td>
-                <td className="px-3 py-3">X12</td>
-                <td className="px-3 py-3 text-right">{so(SUC_CHUA.gheDuPhong)}</td>
-                <td colSpan={laBtc ? 2 : 1} />
-                <td className="border-l border-ivory-deep" colSpan={laBtc ? 4 : 3} />
-              </tr>
               <tr className="border-t border-ivory-deep bg-ivory/50 font-medium">
                 <td className="px-5 py-3 text-ink">Tổng</td>
                 <td className="px-3 py-3" />
-                <td className="px-3 py-3 text-right">{so(SUC_CHUA.gheXuongCa)}</td>
-                <td className="px-3 py-3 text-right">{duSoLieu ? so(tong.xnVip) : "-"}</td>
-                {laBtc && <td className="whitespace-nowrap px-3 py-3 text-right"><Chenh ghe={SUC_CHUA.gheXuongCa} xacNhan={duSoLieu ? tong.xnVip : null} /></td>}
-                <td className="border-l border-ivory-deep px-3 py-3" />
                 <td className="px-3 py-3 text-right">{so(SUC_CHUA.gheBanDai)}</td>
-                <td className={`py-3 text-right ${laBtc ? "px-3" : "pl-3 pr-5"}`}>{duSoLieu ? so(tong.xnThuong) : "-"}</td>
-                {laBtc && <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right"><Chenh ghe={SUC_CHUA.gheBanDai} xacNhan={duSoLieu ? tong.xnThuong : null} /></td>}
+                <td className={`py-3 text-right ${laBtc ? "px-3" : "pl-3 pr-5"}`}>{duSoLieu || !laBtc ? so(thuong.xn) : "-"}</td>
+                {laBtc && <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right"><Chenh ghe={SUC_CHUA.gheBanDai} xacNhan={duSoLieu ? thuong.xn : null} /></td>}
               </tr>
             </tbody>
           </table>
         </div>
 
+        {nb && nb.thiep.thuong > 0 && (
+          <p className="border-t border-ivory-deep px-5 py-3 text-xs text-ink-muted">
+            Không xếp chỗ: nhân sự nội bộ Capella Holdings không phải VIP, {cauSo(nb.xacNhan.thuong, nb.thiep.thuong)}.
+          </p>
+        )}
         {ngoaiSoDo.length > 0 && (
           <p className="border-t border-ivory-deep px-5 py-3 text-xs text-ink-muted">
             Chưa có khu trên sơ đồ: {ngoaiSoDo.map((n) => `${n.ten} (${so(n.thiep)} thiệp, ${so(n.xacNhan)} xác nhận)`).join("; ")}.
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+function ChiTiet({ nhan, ban, children }: { nhan: string; ban: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="text-[11px] uppercase tracking-wider text-ink-muted">{nhan}</div>
+      <div className="mt-0.5 font-medium text-ink">{ban}</div>
+      <div className="mt-0.5 text-ink-soft">{children}</div>
+    </div>
+  );
+}
+
+function Cot({ nhan, children }: { nhan: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="text-[11px] uppercase tracking-wider text-ink-muted">{nhan}</div>
+      <div className="mt-0.5 text-ink">{children}</div>
     </div>
   );
 }

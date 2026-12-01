@@ -1,5 +1,7 @@
 // So do cho ngoi theo don vi (venue): chi chia khu cho nhom khach cua tung don vi, KHONG xep ghe cho tung khach.
-// VIP ngoi ban xuong ca quanh san khau, khach thuong ngoi ban dai cua don vi minh.
+// Khach thuong ngoi ban dai cua don vi minh. Ban xuong ca quanh san khau danh cho VIP:
+// X1 den X4 cho VIP noi bo Capella Holdings, X5 den X12 la khu chung cho khach VIP cua moi don vi (khong chia rieng tung don vi).
+// Nhan su noi bo Capella Holdings khong phai VIP thi khong xep cho.
 // Nguon: ban ve PA D 712 cho, R31 ngay 29/11/2026. Toa do la pt tren trang PDF A1 (goc tren trai), ty le 1:100.
 // File nay khong dung den CSDL nen dung duoc ca o trinh duyet.
 
@@ -25,13 +27,17 @@ export interface BanNgoi {
   canh: "bac" | "nam" | null; // ban dai chia doi: moi don vi mot canh
   ghe: number;
   hop: Hop;
-  // Ghe cua tung don vi tren ban nay, theo ma venue. donVi = null la ghe du phong chua giao cho ai.
-  chia: { donVi: string | null; ghe: number }[];
+  nhom: string; // ma venue cua don vi ngoi ban nay, hoac NOI_BO, VIP_CHUNG
 }
+
+// Nhan su Capella Holdings (nhan theo ten cong ty): chi VIP co cho, o X1 den X4
+export const NOI_BO = "NOI_BO";
+// Khu chung cho khach VIP cua moi don vi
+export const VIP_CHUNG = "VIP_CHUNG";
 
 // Ten viet tat cua don vi ghi tren so do (ma venue trong CSDL -> viet tat)
 export const VIET_TAT: Record<string, string> = {
-  RIVERSIDE: "RP", GALLERY: "GH", PARKVIEW: "PV", BOD: "HD", CHILL: "CH", CLARIS: "CP", CHLOE: "CG",
+  RIVERSIDE: "RP", GALLERY: "GH", PARKVIEW: "PV", BOD: "HD", CHILL: "CH", CLARIS: "CP", CHLOE: "CG", [NOI_BO]: "NB", [VIP_CHUNG]: "VIP",
 };
 
 // 4 khoi ban dai, moi khoi 7 hang. Ban ve khong danh so ban dai: ten ban = khoi + hang.
@@ -53,21 +59,22 @@ const CHIA_BAN_DAI: Record<string, (string | [string, string])[]> = {
 const COT_XUONG_CA = { tay: [735.6, 894.0], dong: [936.0, 1094.4] } as const;
 const HANG_BAC: [number, number][] = [[386.4, 458.4], [460.8, 528.0], [528.0, 592.8]];
 const HANG_NAM: [number, number][] = [[936.0, 1003.2], [1003.2, 1080.0], [1080.0, 1161.6]];
-const XUONG_CA: { so: number; cot: keyof typeof COT_XUONG_CA; hang: [number, number]; chia: BanNgoi["chia"] }[] = [
-  { so: 3, cot: "tay", hang: HANG_BAC[0], chia: [{ donVi: "RIVERSIDE", ghe: 8 }] },
-  { so: 2, cot: "tay", hang: HANG_BAC[1], chia: [{ donVi: "RIVERSIDE", ghe: 8 }] },
-  { so: 1, cot: "tay", hang: HANG_BAC[2], chia: [{ donVi: "RIVERSIDE", ghe: 8 }] },
-  { so: 6, cot: "dong", hang: HANG_BAC[0], chia: [{ donVi: "BOD", ghe: 8 }] },
-  { so: 5, cot: "dong", hang: HANG_BAC[1], chia: [{ donVi: "BOD", ghe: 8 }] },
-  { so: 4, cot: "dong", hang: HANG_BAC[2], chia: [{ donVi: "BOD", ghe: 8 }] },
-  { so: 7, cot: "tay", hang: HANG_NAM[0], chia: [{ donVi: "RIVERSIDE", ghe: 8 }] },
-  { so: 8, cot: "tay", hang: HANG_NAM[1], chia: [{ donVi: "RIVERSIDE", ghe: 8 }] },
-  { so: 9, cot: "tay", hang: HANG_NAM[2], chia: [{ donVi: "PARKVIEW", ghe: 8 }] },
-  { so: 10, cot: "dong", hang: HANG_NAM[0], chia: [{ donVi: "CHILL", ghe: 8 }] },
-  { so: 11, cot: "dong", hang: HANG_NAM[1], chia: [{ donVi: "CHILL", ghe: 8 }] },
-  // Ban chung cua cac don vi it VIP, con 4 ghe du phong
-  { so: 12, cot: "dong", hang: HANG_NAM[2], chia: [{ donVi: "GALLERY", ghe: 2 }, { donVi: "CLARIS", ghe: 1 }, { donVi: "PARKVIEW", ghe: 1 }, { donVi: null, ghe: 4 }] },
+const XUONG_CA: { so: number; cot: keyof typeof COT_XUONG_CA; hang: [number, number] }[] = [
+  { so: 3, cot: "tay", hang: HANG_BAC[0] },
+  { so: 2, cot: "tay", hang: HANG_BAC[1] },
+  { so: 1, cot: "tay", hang: HANG_BAC[2] },
+  { so: 6, cot: "dong", hang: HANG_BAC[0] },
+  { so: 5, cot: "dong", hang: HANG_BAC[1] },
+  { so: 4, cot: "dong", hang: HANG_BAC[2] },
+  { so: 7, cot: "tay", hang: HANG_NAM[0] },
+  { so: 8, cot: "tay", hang: HANG_NAM[1] },
+  { so: 9, cot: "tay", hang: HANG_NAM[2] },
+  { so: 10, cot: "dong", hang: HANG_NAM[0] },
+  { so: 11, cot: "dong", hang: HANG_NAM[1] },
+  { so: 12, cot: "dong", hang: HANG_NAM[2] },
 ];
+// Ban xuong ca cuoi cung danh cho VIP noi bo Capella Holdings; cac ban sau do la khu chung
+const XUONG_CA_NOI_BO_DEN = 4;
 
 function taoBan(): BanNgoi[] {
   const ds: BanNgoi[] = [];
@@ -77,19 +84,19 @@ function taoBan(): BanNgoi[] {
       const so = i + 1;
       const chung = { loai: "dai" as const, khu: "thuong" as const, khoi, so };
       if (typeof dv === "string") {
-        ds.push({ ...chung, id: `${khoi}${so}`, ten: `${khoi}${so}`, canh: null, ghe: 22, hop: [x0, y0, x1, y1], chia: [{ donVi: dv, ghe: 22 }] });
+        ds.push({ ...chung, id: `${khoi}${so}`, ten: `${khoi}${so}`, canh: null, ghe: 22, hop: [x0, y0, x1, y1], nhom: dv });
         return;
       }
       const giua = (y0 + y1) / 2;
-      ds.push({ ...chung, id: `${khoi}${so}-bac`, ten: `${khoi}${so} bắc`, canh: "bac", ghe: 11, hop: [x0, y0, x1, giua], chia: [{ donVi: dv[0], ghe: 11 }] });
-      ds.push({ ...chung, id: `${khoi}${so}-nam`, ten: `${khoi}${so} nam`, canh: "nam", ghe: 11, hop: [x0, giua, x1, y1], chia: [{ donVi: dv[1], ghe: 11 }] });
+      ds.push({ ...chung, id: `${khoi}${so}-bac`, ten: `${khoi}${so} bắc`, canh: "bac", ghe: 11, hop: [x0, y0, x1, giua], nhom: dv[0] });
+      ds.push({ ...chung, id: `${khoi}${so}-nam`, ten: `${khoi}${so} nam`, canh: "nam", ghe: 11, hop: [x0, giua, x1, y1], nhom: dv[1] });
     });
   }
   for (const b of XUONG_CA) {
     const [x0, x1] = COT_XUONG_CA[b.cot];
     ds.push({
       id: `X${b.so}`, ten: `X${b.so}`, loai: "xuongCa", khu: "vip", khoi: "X", so: b.so, canh: null,
-      ghe: b.chia.reduce((t, c) => t + c.ghe, 0), hop: [x0, b.hang[0], x1, b.hang[1]], chia: b.chia,
+      ghe: 8, hop: [x0, b.hang[0], x1, b.hang[1]], nhom: b.so <= XUONG_CA_NOI_BO_DEN ? NOI_BO : VIP_CHUNG,
     });
   }
   return ds;
@@ -102,7 +109,6 @@ export const SUC_CHUA = {
   gheBanDai: DS_BAN.filter((b) => b.loai === "dai").reduce((t, b) => t + b.ghe, 0),
   banXuongCa: DS_BAN.filter((b) => b.loai === "xuongCa").length,
   gheXuongCa: DS_BAN.filter((b) => b.loai === "xuongCa").reduce((t, b) => t + b.ghe, 0),
-  gheDuPhong: DS_BAN.flatMap((b) => b.chia).filter((c) => !c.donVi).reduce((t, c) => t + c.ghe, 0),
 };
 
 // Gom ten ban cho gon: cac hang lien nhau trong mot khoi viet thanh "A1 đến A7", ban chia doi ghi ro canh
@@ -127,25 +133,34 @@ function moTaBanDai(ds: BanNgoi[]): string {
   return phan.join(", ");
 }
 
-export interface KhuDonVi {
-  gheVip: number;
-  gheThuong: number;
-  banVip: string; // vd "X1, X2, X3, X7, X8" hoac "X9, X12 (1 ghế)"
-  banThuong: string; // vd "A1 đến A7, B1 đến B7, D1 đến D3, D4 bắc"
+// Gom ten ban xuong ca: cac so lien nhau viet thanh "X1 đến X4"
+function moTaXuongCa(ds: BanNgoi[]): string {
+  const cua = [...ds].sort((a, b) => a.so - b.so);
+  const phan: string[] = [];
+  let i = 0;
+  while (i < cua.length) {
+    let j = i;
+    while (j + 1 < cua.length && cua[j + 1].so === cua[j].so + 1) j++;
+    if (j - i >= 2) phan.push(`${cua[i].ten} đến ${cua[j].ten}`);
+    else for (let k = i; k <= j; k++) phan.push(cua[k].ten);
+    i = j + 1;
+  }
+  return phan.join(", ");
 }
 
-// Khu vuc cua mot don vi: so ghe va ten ban o tung khu
-export function khuCuaDonVi(ma: string): KhuDonVi {
-  const cua = DS_BAN.map((b) => ({ b, ghe: b.chia.filter((c) => c.donVi === ma).reduce((t, c) => t + c.ghe, 0) })).filter((x) => x.ghe > 0);
-  const vip = cua.filter((x) => x.b.khu === "vip").sort((a, b) => a.b.so - b.b.so);
-  const thuong = cua.filter((x) => x.b.khu === "thuong");
+export interface Khu {
+  ghe: number;
+  ban: string; // vd "A1 đến A7, B1 đến B7, D1 đến D3, D4 bắc" hoac "X1 đến X4"
+}
+
+// Khu cua mot nhom: ma venue (ban dai cua don vi), NOI_BO hoac VIP_CHUNG (ban xuong ca)
+export function khuCuaNhom(ma: string): Khu {
+  const cua = DS_BAN.filter((b) => b.nhom === ma);
   return {
-    gheVip: vip.reduce((t, x) => t + x.ghe, 0),
-    gheThuong: thuong.reduce((t, x) => t + x.ghe, 0),
-    banVip: vip.map((x) => (x.ghe < x.b.ghe ? `${x.b.ten} (${x.ghe} ghế)` : x.b.ten)).join(", "),
-    banThuong: moTaBanDai(thuong.map((x) => x.b)),
+    ghe: cua.reduce((t, b) => t + b.ghe, 0),
+    ban: [moTaXuongCa(cua.filter((b) => b.loai === "xuongCa")), moTaBanDai(cua.filter((b) => b.loai === "dai"))].filter(Boolean).join(", "),
   };
 }
 
-// Cac ma venue co khu vuc tren so do
-export const DON_VI_CO_KHU: string[] = [...new Set(DS_BAN.flatMap((b) => b.chia.map((c) => c.donVi)).filter((m): m is string => !!m))];
+// Cac ma venue co khu ban dai tren so do
+export const DON_VI_CO_KHU: string[] = [...new Set(DS_BAN.filter((b) => b.loai === "dai").map((b) => b.nhom))];

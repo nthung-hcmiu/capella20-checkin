@@ -9,6 +9,6 @@ export default async function SalesSoDoPage() {
   const u = await yeuCauTrang(["SALES", "ADMIN"], "/sales/so-do");
   const duLieu = await taiSoDo(u, "sales");
   // To sang san don vi cua sales: tat ca khach cua nguoi nay nam o dung mot don vi
-  const coKhach = duLieu.donVi.filter((d) => d.thiep && d.thiep.vip + d.thiep.thuong > 0);
+  const coKhach = duLieu.donVi.filter((d) => d.soLieu && d.soLieu.thiep.vip + d.soLieu.thiep.thuong > 0);
   return <SoDoChoNgoi duLieu={duLieu} cheDo="sales" chonSan={coKhach.length === 1 ? coKhach[0].ma : null} />;
 }
