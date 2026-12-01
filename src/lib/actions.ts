@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "./db";
-import { CHIEM_QUOTA, CHUA_PHAT_HANH, DUOC_XAC_NHAN, NHAN_CANH_BAO, TRANG_THAI } from "./constants";
+import { CHIEM_QUOTA, CHUA_PHAT_HANH, DUOC_XAC_NHAN, KET_QUA_CHECKIN, NHAN_CANH_BAO, NHAN_TRANG_THAI, TRANG_THAI } from "./constants";
 import { capSoThuTu, sinhMaBiMatDuyNhat } from "./codes";
 import { chuanHoaSdt, sdtHopLe } from "./format";
 import { ghiDiCung, lamSach, lamSachDiCung, thieuThongTinMoi, type NguoiDiCung, type ThongTinThem } from "./khach";
@@ -242,6 +242,31 @@ export async function chotVangMat(): Promise<KetQua> {
   return { ok: true, thongBao: `Đã chuyển ${r.count} khách Tham dự chưa check in sang Vắng mặt.` };
 }
 
+// Bo check in nham, chi Quan tri duoc lam: thiep ve lai trang thai truoc khi check in, khach den thi check in lai binh thuong.
+// Nhat ky check in van giu, cac luot thanh cong cua thiep nay doi thanh "da bo" de khong con tinh vao so luot.
+export async function boCheckin(id: string): Promise<KetQua> {
+  const u = await batBuocQuyen(["ADMIN"]);
+  if (!u.quanTri) return { ok: false, thongBao: "Chỉ Quản trị được bỏ check in." };
+  const g = await prisma.guest.findUnique({ where: { id } });
+  if (!g) return { ok: false, thongBao: "Không tìm thấy khách." };
+  if (g.trangThai !== TRANG_THAI.DA_CHECKIN) return { ok: false, thongBao: "Khách này chưa check in." };
+  // Trang thai truoc khi check in khong duoc luu, suy ra tu so nguoi da xac nhan
+  const ve =
+    g.soNguoiXacNhan == null
+      ? g.phatHanhLuc ? TRANG_THAI.DA_MOI : TRANG_THAI.NHAP
+      : g.soNguoiXacNhan > 0 ? TRANG_THAI.THAM_DU : TRANG_THAI.KHONG_THAM_DU;
+  const [kq] = await prisma.$transaction([
+    prisma.guest.updateMany({
+      where: { id: g.id, trangThai: TRANG_THAI.DA_CHECKIN },
+      data: { trangThai: ve, checkinLuc: null, soNguoiDen: null, nguoiDaDen: null },
+    }),
+    prisma.checkinLog.updateMany({ where: { guestId: g.id, ketQua: KET_QUA_CHECKIN.THANH_CONG }, data: { ketQua: KET_QUA_CHECKIN.DA_HOAN } }),
+  ]);
+  lamTuoi();
+  if (!kq.count) return { ok: false, thongBao: "Không bỏ check in được, trạng thái của khách vừa thay đổi. Tải lại trang rồi thử lại." };
+  return { ok: true, thongBao: `Đã bỏ check in của ${g.hoTen}. Thiệp về trạng thái ${NHAN_TRANG_THAI[ve] || ve}; khách đến thì check in lại bình thường.` };
+}
+
 export async function huyKhach(id: string) {
   const u = await batBuocQuyen(["ADMIN"]);
   await prisma.guest.updateMany({ where: { id, ...locPhamVi(u) }, data: { trangThai: TRANG_THAI.DA_HUY } });
@@ -455,7 +480,7 @@ export async function taoTaiKhoan(input: {
   if (!/^[a-z0-9._]{3,32}$/.test(username)) {
     return { ok: false, thongBao: "Tên đăng nhập 3 đến 32 ký tự, chỉ gồm chữ không dấu, số, dấu chấm hoặc gạch dưới." };
   }
-  if (!["ADMIN", "SALES", "LE_TAN"].includes(input.vaiTro)) return { ok: false, thongBao: "Vai trò không hợp lệ." };
+  if (!["ADMIN", "SALES", "LE_TAN", "QL_CHECKIN"].includes(input.vaiTro)) return { ok: false, thongBao: "Vai trò không hợp lệ." };
   if (input.matKhau.length < 8) return { ok: false, thongBao: "Mật khẩu tối thiểu 8 ký tự." };
   if (await prisma.staffUser.findUnique({ where: { username } })) {
     return { ok: false, thongBao: "Tên đăng nhập đã tồn tại." };

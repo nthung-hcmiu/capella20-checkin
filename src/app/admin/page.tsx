@@ -1,101 +1,42 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
-import { locXem, yeuCauTrang } from "@/lib/auth";
-import { CHIEM_QUOTA, CHISO as CHISO_CHUNG, DA_PHAT_HANH_VE, TRANG_THAI, NHAN_TRANG_THAI, MAU_TRANG_THAI } from "@/lib/constants";
+import { yeuCauTrang } from "@/lib/auth";
 import { dinhDangTien } from "@/lib/format";
-import { cong, rong, tongHopTheoVenue } from "@/lib/kpi";
-import { taiBoKhop } from "@/lib/lichSu";
+import { tinhBangDieuKhien } from "@/lib/bangDieuKhien";
+import { TinhTrangXacNhan } from "@/components/TinhTrangXacNhan";
 import { StatusBadge } from "@/components/StatusBadge";
 
 export const dynamic = "force-dynamic";
 
-const PIPELINE = DA_PHAT_HANH_VE;
-
-function soNguoi(g: { soNguoiXacNhan: number | null; soNguoiMoi: number }) {
-  return g.soNguoiXacNhan ?? g.soNguoiMoi;
-}
-
 export default async function Dashboard({ searchParams }: { searchParams: { khongQuyen?: string } }) {
   const u = await yeuCauTrang(["ADMIN"], "/admin");
-  // BTC duoc giao venue chi thay so lieu cac venue do
-  const guests = await prisma.guest.findMany({ where: locXem(u), include: { venue: true } });
-  // Doi chieu khach nam truoc: bao nhieu khach cu duoc moi lai, bao nhieu khach da den nam truoc chua duoc moi lai
-  const boKhop = await taiBoKhop(prisma);
-  const conHieuLuc = guests.filter((g) => g.trangThai !== TRANG_THAI.DA_HUY);
-  const tkNamTruoc = boKhop.thongKe(conHieuLuc);
-  const coCau = boKhop.coCau(conHieuLuc);
-  const venues = await prisma.venue.findMany({ where: u.phamViXem ? { id: { in: u.phamViXem } } : {}, orderBy: { thuTu: "asc" } });
-  // Muc tieu: toan su kien theo con so chung; xem theo pham vi thi cong tu cac venue duoc giao
-  const tongQuotaXem = venues.reduce((t, v) => t + v.quota, 0);
-  const CHISO = u.phamViXem
-    ? { ...CHISO_CHUNG, tongKhachMucTieu: tongQuotaXem, tongCongTyMucTieu: venues.reduce((t, v) => t + v.mucTieuCongTy, 0), nguongXacNhan: Math.round(tongQuotaXem / (1 - CHISO_CHUNG.tyLeVang)) }
-    : CHISO_CHUNG;
-
-  // Moi khach mot thiep: moi con so deu dem theo thiep (so nguoi duoc moi, ke ca khach di kem)
-  const demTrangThai: Record<string, number> = {};
-  for (const g of guests) demTrangThai[g.trangThai] = (demTrangThai[g.trangThai] || 0) + g.soNguoiMoi;
-  const tongThiep = guests.reduce((s, g) => s + g.soNguoiMoi, 0);
-
-  // Nguoi da co ve con hieu luc (khong tinh khong tham du, vang mat)
-  const nguoiPhatHanh = guests
-    .filter((g) => PIPELINE.includes(g.trangThai) && CHIEM_QUOTA.includes(g.trangThai))
-    .reduce((s, g) => s + g.soNguoiMoi, 0);
-  const daXacNhanKhach = guests.filter((g) =>
-    [TRANG_THAI.THAM_DU, TRANG_THAI.DA_CHECKIN].includes(g.trangThai as any)
-  );
-  const nguoiXacNhan = daXacNhanKhach.reduce((s, g) => s + soNguoi(g), 0);
-  const daCheckin = guests.filter((g) => g.trangThai === TRANG_THAI.DA_CHECKIN);
-  const nguoiCheckin = daCheckin.reduce((s, g) => s + (g.soNguoiDen ?? soNguoi(g)), 0);
-
-  // Doi soat nhu sheet Reconcile: dang ky (xac nhan) so voi thuc te check in
-  const cachCheckin = await prisma.checkinLog.groupBy({ by: ["cach"], where: { ketQua: "THANH_CONG" }, _count: { _all: true } });
-  const soQR = cachCheckin.find((c) => c.cach === "QR")?._count._all || 0;
-  const soThuCong = cachCheckin.filter((c) => c.cach !== "QR").reduce((s, c) => s + c._count._all, 0);
-  const doiSoat = (khoa: (g: (typeof guests)[number]) => string) => {
-    const m = new Map<string, { khach: number; dangKy: number; den: number; thiepDen: number }>();
-    for (const g of guests) {
-      if (!PIPELINE.includes(g.trangThai)) continue;
-      const k = khoa(g) || "Chưa ghi ngành hàng";
-      const r = m.get(k) || { khach: 0, dangKy: 0, den: 0, thiepDen: 0 };
-      r.khach += g.soNguoiMoi;
-      if ([TRANG_THAI.THAM_DU, TRANG_THAI.DA_CHECKIN].includes(g.trangThai as any)) r.dangKy += soNguoi(g);
-      if (g.trangThai === TRANG_THAI.DA_CHECKIN) {
-        r.den += g.soNguoiDen ?? soNguoi(g);
-        r.thiepDen++;
-      }
-      m.set(k, r);
-    }
-    return [...m.entries()].sort((a, b) => b[1].khach - a[1].khach);
-  };
-  // Xep theo nganh hang (truong Linh vuc cua khach)
-  const theoNganh = doiSoat((g) => g.linhVuc || "");
-  const theoSales = doiSoat((g) => g.salesOwner);
-  const soCho = demTrangThai[TRANG_THAI.CHO_DUYET] || 0;
-
-  const soLieu = tongHopTheoVenue(guests);
-  const dongVenue = venues
-    .map((v) => ({ v, r: soLieu.get(v.id) || rong() }))
-    .filter(({ v, r }) => v.quota > 0 || r.soKhach > 0);
-  const tongVenue = dongVenue.reduce((t, { r }) => cong(t, r), rong());
-
-  const tiLeXacNhan = Math.min(100, Math.round((nguoiXacNhan / CHISO.nguongXacNhan) * 100));
+  // Cach tinh nam o lib/bangDieuKhien.ts, dung chung voi ban bao cao PDF
+  const {
+    venues, CHISO, nguoiPhatHanh, nguoiXacNhan, nguoiCheckin, soQR, soThuCong, theoNganh, theoSales, soCho,
+    dongVenue, tongVenue, tiLeXacNhan, tkNamTruoc, coCau, tinhTrang,
+  } = await tinhBangDieuKhien(u);
 
   return (
     <div className="space-y-7">
       {searchParams.khongQuyen && (
         <div className="rounded-xl bg-wine/10 px-4 py-3 text-sm text-wine">Trang vừa mở chỉ dành cho Quản trị.</div>
       )}
-      <div>
-        <h1 className="font-display text-2xl text-ink">Bảng điều khiển</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Mỗi khách một thiệp, kể cả khách đi kèm, nên số thiệp là số người được mời. Số công ty đếm riêng: một công ty có thể có nhiều thiệp.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl text-ink">Bảng điều khiển</h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Mỗi khách một thiệp, kể cả khách đi kèm, nên số thiệp là số người được mời. Số công ty đếm riêng: một công ty có thể có nhiều thiệp.
+          </p>
+        </div>
+        {/* File PDF gom moi bang cua trang nay, ghi ro thoi gian xuat */}
+        <a href="/api/bao-cao" className="btn-ink shrink-0" title="Tải toàn bộ báo cáo của trang này thành file PDF, có ghi thời gian xuất">
+          Xuất báo cáo PDF
+        </a>
       </div>
 
       {/* KPI chinh */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Kpi
-          nhan="Thiệp đã xác nhận"
+          nhan="Xác nhận tham dự"
           so={nguoiXacNhan}
           phu={`ngưỡng ${CHISO.nguongXacNhan} thiệp`}
           tiLe={tiLeXacNhan}
@@ -107,7 +48,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
           phu={`mục tiêu ${CHISO.tongKhachMucTieu} thiệp`}
           tiLe={Math.min(100, Math.round((nguoiPhatHanh / CHISO.tongKhachMucTieu) * 100))}
         />
-        <Kpi nhan="Thiệp đã check in" so={nguoiCheckin} phu={`trên ${nguoiXacNhan} thiệp đã xác nhận`} />
+        <Kpi nhan="Thiệp đã check in" so={nguoiCheckin} phu={`trên ${nguoiXacNhan} xác nhận tham dự`} />
         <Kpi nhan="Thiệp chờ BTC duyệt" so={soCho} phu="sales đã gửi, BTC chưa duyệt" canhBao={soCho > 0} />
         <Kpi
           nhan="Công ty được mời"
@@ -237,31 +178,9 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
         </div>
       </div>
 
-      {/* Phan bo trang thai */}
+      {/* Tinh trang xac nhan: dem theo nguoi, trung voi cac cot cua bang Theo venue */}
       <div className="card p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg text-ink">Phân bổ theo trạng thái</h2>
-          <span className="text-xs text-ink-muted">{tongThiep} thiệp trong hệ thống</span>
-        </div>
-        <div className="mt-4 space-y-2.5">
-          {Object.keys(NHAN_TRANG_THAI)
-            .filter((k) => demTrangThai[k])
-            .sort((a, b) => demTrangThai[b] - demTrangThai[a])
-            .map((k) => {
-              const n = demTrangThai[k];
-              const pct = tongThiep ? Math.round((n / tongThiep) * 100) : 0;
-              const mau = MAU_TRANG_THAI[k];
-              return (
-                <div key={k} className="flex items-center gap-3">
-                  <div className="w-28 shrink-0 text-xs text-ink-soft">{NHAN_TRANG_THAI[k]}</div>
-                  <div className="h-5 flex-1 overflow-hidden rounded-full bg-ivory-deep">
-                    <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: mau.text === "#ffffff" ? mau.bg : mau.text }} />
-                  </div>
-                  <div className="w-10 shrink-0 text-right text-xs font-medium text-ink">{n}</div>
-                </div>
-              );
-            })}
-        </div>
+        <TinhTrangXacNhan t={tinhTrang} />
       </div>
 
       {/* Theo venue */}
@@ -270,10 +189,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
           <div>
             <h2 className="font-display text-lg text-ink">Theo venue</h2>
             <p className="text-xs text-ink-muted">
-              Thực tế so với KPI. Doanh thu dự kiến cộng theo công ty (mỗi công ty tính một lần), không tính thiệp đã hủy.
-            </p>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Số thiệp: mỗi khách một thiệp, kể cả khách đi kèm. Thiệp giấy: bằng số thiệp trừ sales và marketing nội bộ Capella.
+              Đếm theo người: mỗi khách một thiệp, kể cả khách đi kèm. Số thiệp = Xác nhận + Không dự + Chưa xác nhận.
             </p>
           </div>
           <Link href="/admin/quota" className="text-xs font-medium text-brand hover:underline">
@@ -289,51 +205,68 @@ export default async function Dashboard({ searchParams }: { searchParams: { khon
                 <th className="px-3 py-3 text-right font-medium">Doanh thu dự kiến</th>
                 <th className="px-3 py-3 text-right font-medium">Số công ty</th>
                 <th className="px-3 py-3 text-right font-medium">Số thiệp</th>
+                <th className="px-3 py-3 text-right font-medium">Số thiệp VIP</th>
                 <th className="px-3 py-3 text-right font-medium">Xác nhận</th>
-                <th className="px-3 py-3 text-right font-medium">Check in</th>
-                <th className="px-6 py-3 text-right font-medium">Thiệp giấy</th>
+                <th className="px-3 py-3 text-right font-medium">Không dự</th>
+                <th className="px-3 py-3 text-right font-medium">Chưa xác nhận</th>
+                <th className="px-6 py-3 text-right font-medium">Check in</th>
               </tr>
             </thead>
             <tbody>
-              {dongVenue.map(({ v, r }) => (
-                <tr key={v.id} className="border-t border-ivory-deep">
+              {dongVenue.map(({ khoa, v, r, nhan, coMucTieu }) => (
+                <tr key={khoa} className="border-t border-ivory-deep">
                   <td className="px-6 py-3">
                     <span className="inline-flex items-center gap-2">
                       <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: v.mauSac }} />
                       {v.ten}
+                      {nhan ? `: ${nhan}` : ""}
                     </span>
-                    <div className="pl-[18px] text-[11px] text-ink-muted">{v.rangeStart} đến {v.rangeEnd}</div>
+                    {coMucTieu && (
+                      <div className="pl-[18px] text-[11px] text-ink-muted">
+                        {v.rangeStart} đến {v.rangeEnd}
+                      </div>
+                    )}
                   </td>
-                  <OSoSanh thucTe={r.doanhThu} mucTieu={v.doanhThuCamKet} tien />
-                  <OSoSanh thucTe={r.soCongTy} mucTieu={v.mucTieuCongTy} />
-                  <OSoSanh thucTe={r.soKhach} mucTieu={v.quota} />
+                  <OSoSanh thucTe={r.doanhThu} mucTieu={coMucTieu ? v.doanhThuCamKet : 0} tien />
+                  <OSoSanh thucTe={r.soCongTy} mucTieu={coMucTieu ? v.mucTieuCongTy : 0} />
+                  <OSoThiep tong={r.tongThiep} giuCho={r.soKhach} quota={coMucTieu ? v.quota : 0} />
+                  <td className="px-3 py-3 text-right">{r.thiepVip}</td>
                   <td className="px-3 py-3 text-right">{r.xacNhan}</td>
-                  <td className="px-3 py-3 text-right">{r.checkin}</td>
-                  <td className="px-6 py-3 text-right">
-                    {r.thiepGiay}
-                    {r.soKhach > r.thiepGiay && <div className="text-[11px] text-ink-muted">{r.soKhach - r.thiepGiay} nội bộ không cần</div>}
-                  </td>
+                  <td className="px-3 py-3 text-right">{r.khongDu}</td>
+                  <td className="px-3 py-3 text-right">{r.chuaXacNhan}</td>
+                  <td className="px-6 py-3 text-right">{r.checkin}</td>
                 </tr>
               ))}
               <tr className="border-t border-ivory-deep bg-ivory/50 font-medium">
                 <td className="px-6 py-3 text-ink">Tổng</td>
                 <OSoSanh thucTe={tongVenue.doanhThu} mucTieu={venues.reduce((s, v) => s + v.doanhThuCamKet, 0)} tien />
                 <OSoSanh thucTe={tongVenue.soCongTy} mucTieu={venues.reduce((s, v) => s + v.mucTieuCongTy, 0)} />
-                <OSoSanh thucTe={tongVenue.soKhach} mucTieu={venues.reduce((s, v) => s + v.quota, 0)} />
+                <OSoThiep tong={tongVenue.tongThiep} giuCho={tongVenue.soKhach} quota={venues.reduce((s, v) => s + v.quota, 0)} />
+                <td className="px-3 py-3 text-right">{tongVenue.thiepVip}</td>
                 <td className="px-3 py-3 text-right">{tongVenue.xacNhan}</td>
-                <td className="px-3 py-3 text-right">{tongVenue.checkin}</td>
-                <td className="px-6 py-3 text-right">
-                  {tongVenue.thiepGiay}
-                  {tongVenue.soKhach > tongVenue.thiepGiay && (
-                    <div className="text-[11px] font-normal text-ink-muted">{tongVenue.soKhach - tongVenue.thiepGiay} nội bộ không cần</div>
-                  )}
-                </td>
+                <td className="px-3 py-3 text-right">{tongVenue.khongDu}</td>
+                <td className="px-3 py-3 text-right">{tongVenue.chuaXacNhan}</td>
+                <td className="px-6 py-3 text-right">{tongVenue.checkin}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
     </div>
+  );
+}
+
+// O so thiep: so thiep chua huy (bang Xac nhan + Khong du + Chua xac nhan); dong duoi la so thiep con giu cho so voi quota
+function OSoThiep({ tong, giuCho, quota }: { tong: number; giuCho: number; quota: number }) {
+  return (
+    <td className="px-3 py-3 text-right align-top">
+      <div className="whitespace-nowrap text-ink">{tong.toLocaleString("vi-VN")}</div>
+      {quota > 0 && (
+        <div className="whitespace-nowrap text-[11px] text-ink-muted" title="So với quota. Khách đã báo không dự không còn giữ chỗ nên không tính vào đây.">
+          giữ chỗ {giuCho.toLocaleString("vi-VN")} / {quota.toLocaleString("vi-VN")} · <span className={giuCho >= quota ? "text-sage" : ""}>{Math.round((giuCho / quota) * 100)}%</span>
+        </div>
+      )}
+    </td>
   );
 }
 

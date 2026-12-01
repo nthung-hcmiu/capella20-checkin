@@ -5,12 +5,12 @@ import Link from "next/link";
 import { StatusBadge } from "./StatusBadge";
 import { DUOC_XAC_NHAN, NHAN_CANH_BAO, NHAN_TRANG_THAI, TRANG_THAI } from "@/lib/constants";
 import { che4SoCuoi, boDau, dinhDangGio, hienTien } from "@/lib/format";
-import { taoKhach, datThiepGiay, xacNhanKhach, guiDuyet, danhDauDaMoi, huyKhach, duyetKhach, xoaKhach, traVeNhap, datVip } from "@/lib/actions";
-import { NHAN_TRUONG, TRUONG_CHU, docDiCung, moTaDiCung, tenGoi, thieuThongTinMoi, type ThongTinThem } from "@/lib/khach";
+import { taoKhach, datThiepGiay, xacNhanKhach, guiDuyet, danhDauDaMoi, huyKhach, duyetKhach, xoaKhach, traVeNhap, datVip, boCheckin } from "@/lib/actions";
+import { NHAN_TRUONG, TRUONG_CHU, docDiCung, moTaDiCung, soThiep, tenGoi, thieuThongTinMoi, type ThongTinThem } from "@/lib/khach";
 import { ChipLichSu } from "./ChipLichSu";
 import { HopChon, HopChonTatCa, ThanhHangLoat } from "./ThanhHangLoat";
 import type { LichSu } from "@/lib/lichSu";
-import { moTaChoBtc, moTaKhachTrung, moTaTrung, type CongTyBtc, type KhachTrung } from "@/lib/congTy";
+import { canThiepGiay, moTaChoBtc, moTaKhachTrung, moTaTrung, type CongTyBtc, type KhachTrung } from "@/lib/congTy";
 import { FormKhach, OThongTin, SoNguoiDiCung, docDiCungForm, docThem } from "./FormKhach";
 
 export interface GuestRow {
@@ -97,6 +97,9 @@ export function GuestManager({
       if (s) {
         return (
           boDau(g.hoTen).includes(s) ||
+          // Ten khach di kem nam trong khachDiCung; so cua khach di kem co duoi (1004-2) thi tim theo so cua thiep
+          boDau(moTaDiCung(g.khachDiCung)).includes(s) ||
+          (/^\d{3,5}[-.]\d{1,2}$/.test(q.trim()) && String(g.soThuTu) === q.trim().split(/[-.]/)[0]) ||
           boDau(g.them.congTy || "").includes(s) ||
           boDau(g.them.maCorp || "").includes(s) ||
           (g.sdt || "").includes(q.trim()) ||
@@ -154,12 +157,12 @@ export function GuestManager({
             Nhập từ Excel
           </Link>
           {quanTri && (
-            <a href="/api/xuat" className="btn-ghost">
-              Xuất CSV
+            <a href={vn ? `/api/xuat?venue=${vn}` : "/api/xuat"} className="btn-ghost" title={vn ? "Chỉ xuất khách của venue đang lọc" : "Xuất toàn bộ danh sách. Chọn một venue ở bộ lọc để xuất riêng venue đó."}>
+              {vn ? `Xuất CSV: ${venues.find((v) => v.id === vn)?.ten || "venue đang lọc"}` : "Xuất CSV"}
             </a>
           )}
-          <a href="/in-qr" target="_blank" className="btn-ghost">
-            In số thiệp giấy
+          <a href="/in-nhan" target="_blank" className="btn-ghost">
+            In nhãn thiệp giấy
           </a>
           <button className="btn-brand" onClick={() => setMoForm((v) => !v)}>
             {moForm ? "Đóng" : "+ Thêm khách"}
@@ -255,7 +258,14 @@ export function GuestManager({
         )}
       </div>
 
-      <ThanhHangLoat ids={[...chon]} laSales={false} salesTeam={salesTeam} quanTri={quanTri} onXong={() => setChon(new Set())} />
+      <ThanhHangLoat
+        ids={[...chon]}
+        soThuTu={guests.filter((g) => chon.has(g.id)).map((g) => g.soThuTu)}
+        laSales={false}
+        salesTeam={salesTeam}
+        quanTri={quanTri}
+        onXong={() => setChon(new Set())}
+      />
 
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
@@ -310,6 +320,7 @@ function Dong({
   const [mo, setMo] = useState(false);
   const [sua, setSua] = useState(false);
   const [xacNhanXoa, setXacNhanXoa] = useState(false);
+  const [xacNhanBoCI, setXacNhanBoCI] = useState(false);
   const [soXN, setSoXN] = useState(g.soNguoiXacNhan || g.soNguoiMoi);
   const [tb, setTb] = useState<string | null>(null);
 
@@ -321,6 +332,7 @@ function Dong({
   const batTat = () => {
     setMo((v) => !v);
     setXacNhanXoa(false);
+    setXacNhanBoCI(false);
     setSua(false);
     setTb(null);
   };
@@ -457,10 +469,15 @@ function Dong({
                         className="btn-ghost btn-sm"
                         title={[x.danhXung, x.hoTen].filter(Boolean).join(" ")}
                       >
-                        Tải thiệp khách thứ {i + 2}
+                        Tải thiệp khách thứ {i + 2} ({soThiep(g.soThuTu, i + 2)})
                       </a>
                     ) : null
                   )}
+              {!chuaPhatHanh && g.trangThai !== TRANG_THAI.DA_HUY && canThiepGiay({ congTy: g.them.congTy }) && (
+                <a href={`/in-nhan?so=${g.soThuTu}`} target="_blank" rel="noopener" className="btn-ghost btn-sm">
+                  In nhãn thiệp giấy
+                </a>
+              )}
               <Link href={`/thiep/${g.maBiMat}`} target="_blank" className="btn-ghost btn-sm">
                 Trang thiệp
               </Link>
@@ -479,9 +496,13 @@ function Dong({
                   {g.isVip ? "Bỏ VIP" : "Xếp vào VIP"}
                 </button>
               )}
-              <button className="btn-ghost btn-sm" disabled={pending} onClick={() => act(() => datThiepGiay(g.id, !g.daGuiThiepGiay))}>
-                {g.daGuiThiepGiay ? "Bỏ đánh dấu thiệp giấy" : "Đã gửi thiệp giấy"}
-              </button>
+              {canThiepGiay({ congTy: g.them.congTy }) ? (
+                <button className="btn-ghost btn-sm" disabled={pending} onClick={() => act(() => datThiepGiay(g.id, !g.daGuiThiepGiay))}>
+                  {g.daGuiThiepGiay ? "Bỏ đánh dấu thiệp giấy" : "Đã gửi thiệp giấy"}
+                </button>
+              ) : (
+                <span className="self-center text-xs text-ink-muted">Khách nội bộ, không cần thiệp giấy</span>
+              )}
               <span className="ml-auto flex gap-2">
                 {g.trangThai !== TRANG_THAI.NHAP && g.trangThai !== TRANG_THAI.DA_CHECKIN && (
                   <button
@@ -493,6 +514,29 @@ function Dong({
                     Trả về nháp
                   </button>
                 )}
+                {/* Check in nham: dua thiep ve trang thai truoc khi check in. Chi Quan tri */}
+                {quanTri &&
+                  g.trangThai === TRANG_THAI.DA_CHECKIN &&
+                  (xacNhanBoCI ? (
+                    <button
+                      className="rounded-full bg-wine px-3.5 py-1.5 text-xs text-white"
+                      disabled={pending}
+                      onClick={() => {
+                        setXacNhanBoCI(false);
+                        act(() => boCheckin(g.id));
+                      }}
+                    >
+                      Bấm lần nữa để bỏ check in
+                    </button>
+                  ) : (
+                    <button
+                      className="rounded-full border border-wine/30 px-3.5 py-1.5 text-xs text-wine hover:bg-wine/5"
+                      title="Dùng khi lễ tân check in nhầm. Thiệp về trạng thái trước khi check in, khách đến thì check in lại bình thường."
+                      onClick={() => setXacNhanBoCI(true)}
+                    >
+                      Bỏ check in
+                    </button>
+                  ))}
                 {g.trangThai !== TRANG_THAI.DA_HUY && g.trangThai !== TRANG_THAI.DA_CHECKIN && (
                   <button
                     className="rounded-full border border-wine/30 px-3.5 py-1.5 text-xs text-wine hover:bg-wine/5"
@@ -546,7 +590,7 @@ function ChiTiet({ g, canhBao }: { g: GuestRow; canhBao: string[] }) {
     ["Xác nhận bởi", g.xacNhanBoi ? `${g.xacNhanBoi}${g.xacNhanLuc ? `, ${gio(g.xacNhanLuc)}` : ""}` : null],
     [g.trangThai === TRANG_THAI.NHAP || g.trangThai === TRANG_THAI.CHO_DUYET ? "Phát hành lần trước" : "Phát hành thiệp", gio(g.phatHanhLuc)],
     ["Check in", g.checkinLuc ? `${gio(g.checkinLuc)}${g.soNguoiDen ? `, ${g.soNguoiDen} người` : ""}` : null],
-    ["Thiệp giấy", g.daGuiThiepGiay ? "Đã gửi" : "Chưa gửi"],
+    ["Thiệp giấy", !canThiepGiay({ congTy: g.them.congTy }) ? "Không cần (khách nội bộ Capella Holdings)" : g.daGuiThiepGiay ? "Đã gửi" : "Chưa gửi"],
     ["Cảnh báo khi duyệt", canhBao.length ? canhBao.map((c) => NHAN_CANH_BAO[c] || c).join(", ") : null],
     ["Ghi chú", g.ghiChu],
     ["Năm trước", g.lichSu?.chiTiet ?? null],

@@ -85,8 +85,12 @@ export async function POST(req: NextRequest) {
         if (!q) return NextResponse.json({ ok: false, thongBao: "Thieu tu khoa (q)." });
         const ds = await prisma.guest.findMany({
           where: {
-            // AND tach rieng tu khoa va pham vi: locDuocDung cung co the tra ve mot OR
-            AND: [{ OR: [{ hoTen: { contains: q } }, { sdt: { contains: q } }, { congTy: { contains: q } }] }, locDuocDung(u)],
+            // AND tach rieng tu khoa va pham vi: locDuocDung cung co the tra ve mot OR.
+            // khachDiCung: ten khach di kem (khach thu 2) luu trong chuoi JSON cua thiep
+            AND: [
+              { OR: [{ hoTen: { contains: q } }, { sdt: { contains: q } }, { congTy: { contains: q } }, { khachDiCung: { contains: q } }] },
+              locDuocDung(u),
+            ],
             ...(body.trangThai ? { trangThai: String(body.trangThai) } : {}),
           },
           include: { venue: true },

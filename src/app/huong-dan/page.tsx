@@ -26,8 +26,9 @@ const HUONG_DAN: VaiTro[] = [
           ["Cùng công ty", "Danh sách khách > bộ lọc Công ty: xem công ty nào có nhiều sales cùng mời, hoặc được mời trên 2 người. Hàng Chờ duyệt cũng ghi rõ các khách cùng công ty và sales của từng người."],
           ["Theo dõi theo sales", "Quota venue > Theo dõi theo sales: mỗi sales đã mời bao nhiêu công ty, bao nhiêu thiệp; trong đó bao nhiêu thiệp đang nháp, chờ duyệt, đã phát hành, đã xác nhận, đã check in."],
           ["Khách năm trước", "Dữ liệu > Danh sách khách năm trước: tải file check in từng năm (2024, 2025...). File nhiều sheet thì app gộp và bỏ trùng, sheet khác cấu trúc được bỏ chọn sẵn. Sau đó mỗi khách có nhãn: đã đến, mời không đến, cùng công ty, hoặc khách mới. Bảng điều khiển so sánh từng năm (2024, 2025...) trong cùng một bảng: được mời, đã đến, năm nay mời lại, đã đến mà năm nay chưa mời."],
-          ["In số thiệp giấy", "Thiệp giấy chỉ ghi số thứ tự, không có mã QR. Danh sách khách > In số thiệp giấy để in nhãn số thứ tự kèm tên khách. Lọc theo venue, sales, hoặc chỉ thiệp giấy chưa gửi."],
+          ["In nhãn thiệp giấy", "Thiệp giấy chỉ ghi số thứ tự, không có mã QR. Nhãn dán ngoài thiệp ghi Kính gửi, tên, chức vụ, công ty, địa chỉ, số điện thoại và số thứ tự thiệp ở góc dưới bên phải. Chọn loại giấy lúc in: Tomy No. 100 (tờ A5, 8 nhãn 96 x 37 mm) hoặc Tomy No. 136 (tờ A4, 24 nhãn 70 x 35 mm). Danh sách khách > In nhãn thiệp giấy để in theo venue, sales hoặc chỉ thiệp giấy chưa gửi; hoặc tick chọn khách rồi bấm In nhãn thiệp giấy trên thanh thao tác."],
           ["Theo dõi", "Bảng điều khiển: doanh thu dự kiến, số công ty, số khách theo venue so với KPI. Quota và KPI venue: số thiệp còn lại, mục tiêu từng venue."],
+          ["Xuất báo cáo PDF", "Bảng điều khiển > Xuất báo cáo PDF: tải một file PDF gồm mọi bảng của trang (chỉ số chính, theo venue, phân bổ trạng thái, đối soát, so với năm trước). Đầu báo cáo và chân mỗi trang ghi thời gian xuất theo giờ Việt Nam. BTC được giao venue thì báo cáo chỉ gồm các venue đó."],
         ],
       },
       {
@@ -35,6 +36,7 @@ const HUONG_DAN: VaiTro[] = [
         buoc: [
           ["Đánh thức hệ thống", "15 phút trước giờ đón khách, mở trang /api/health một lần."],
           ["Theo dõi cửa", "Bảng điều khiển cập nhật số thiệp đã check in theo thời gian thực, tách QR và thủ công."],
+          ["Bỏ check in nhầm (chỉ Quản trị)", "Lễ tân check in nhầm khách thì báo Quản trị. Quản trị vào Danh sách khách > tìm và bấm vào khách > Bỏ check in > bấm lần nữa để xác nhận. Thiệp về trạng thái trước khi check in (Tham dự, Đã mời...), số người đến và giờ check in được xóa, khách đến thì check in lại bình thường. Lượt check in nhầm vẫn nằm trong nhật ký nhưng không còn tính vào số lượt."],
         ],
       },
       {
@@ -42,11 +44,13 @@ const HUONG_DAN: VaiTro[] = [
         buoc: [
           ["Chốt vắng mặt", "Dữ liệu > Chốt vắng mặt: khách Tham dự mà không check in chuyển sang Vắng mặt."],
           ["Báo cáo", "Dữ liệu > Tải file CSV, hoặc Danh sách khách > Xuất CSV. Chỉ Quản trị thấy nút này."],
+          ["Xuất riêng một đơn vị", "Dữ liệu > Xuất danh sách > chọn đơn vị > Tải file CSV. Hoặc ở Danh sách khách, chọn venue ở bộ lọc rồi bấm nút Xuất CSV (nút sẽ ghi tên venue đang lọc)."],
         ],
       },
     ],
     luuY: [
-      "Cách gọi thống nhất trong báo cáo: mỗi khách một thiệp, kể cả khách đi kèm, nên số thiệp là số người được mời. Số công ty đếm riêng, một công ty có thể có nhiều thiệp. Thiệp giấy bằng số thiệp trừ sales và marketing nội bộ Capella.",
+      "Cách gọi thống nhất trong báo cáo: mỗi khách một thiệp, kể cả khách đi kèm, nên số thiệp là số người được mời. Số công ty đếm riêng, một công ty có thể có nhiều thiệp. Thiệp giấy bằng số thiệp trừ khách nội bộ Capella Holdings.",
+      "Khách nội bộ: ghi công ty là CAPELLA HOLDINGS và do Nguyễn Hương Thảo phụ trách. Nhóm này không cần thiệp giấy (kể cả ban lãnh đạo và VIP), chỉ gửi thiệp online; app tự bỏ họ khỏi số thiệp giấy, khỏi việc Chưa gửi thiệp giấy và khỏi trang in nhãn. Họ cũng không bị tính trùng công ty và không bắt buộc ngành hàng.",
       "Ngành hàng: bắt buộc chọn khi thêm khách (trừ nhân sự nội bộ Capella). Xếp theo ngành sản phẩm cuối của công ty; Hàng Tiêu Dùng chỉ gồm hàng phi thực phẩm; Sản Xuất/Công Nghiệp chỉ dành cho công nghiệp B2B. Rà lại hàng loạt: Xuất CSV > sửa cột Ngành hàng > Nhập danh sách > Cập nhật ngành hàng từ file.",
       "Tạo tài khoản sales: Tài khoản > Tạo nhiều tài khoản > dán danh sách họ tên > chọn venue. Tên đăng nhập theo công thức chữ cái đầu họ và tên đệm + tên chính (Phạm Lê Minh Thư thành plmthu), mật khẩu tạm ngẫu nhiên chỉ hiện một lần.",
       "Giao venue cho BTC: Tài khoản > bấm nút Duyệt cạnh tên tài khoản BTC > tick các venue người đó được duyệt và sửa khách > Lưu phạm vi. Người đó chỉ thấy danh sách, hàng Chờ duyệt và số liệu của các venue đã tick (tick thêm ô xem mọi venue nếu vẫn cho xem hết). Khách họ tự phụ trách ở venue khác vẫn nằm trong Cổng Sales của họ.",
@@ -71,7 +75,7 @@ const HUONG_DAN: VaiTro[] = [
           ["Cùng công ty", "Dòng \"Cùng công ty\" cho biết công ty đó đã có bao nhiêu khách khác được mời. Chữ đỏ là có sales khác cùng mời, kèm tên sales đó. Khách trùng SĐT hoặc trùng tên và công ty thì app ghi rõ trùng với khách nào, của sales nào, hai bên liên hệ nhau để thống nhất ai mời."],
           ["Lọc khách trùng", "Khách trùng người (cùng SĐT, hoặc cùng tên và công ty) và khách có công ty đang được sales khác cùng mời đều được tô nền đỏ, gắn nhãn Trùng hoặc Trùng công ty. Bấm nút \"Trùng với sales khác\" cạnh các nhóm trạng thái để chỉ xem những khách này, bấm lần nữa để bỏ lọc."],
           ["Nhập từ Excel", "Nhập danh sách > Tải file mẫu > điền > chọn file > Tiếp tục: kiểm tra file > Hoàn tất: lưu khách vào app. Mọi khách trong file do bạn phụ trách."],
-          ["Thiệp khách đi kèm", "Khách mời 2 người thì mỗi người một thiệp riêng. Sau khi được duyệt, mở khách ra sẽ thấy thêm dòng Khách thứ 2 với nút Tải thiệp. Thiệp này ghi đúng tên khách đi kèm và có mã QR riêng, người đó đến trước hay sau khách chính đều check in được."],
+          ["Thiệp khách đi kèm", "Khách mời 2 người thì mỗi người một thiệp riêng. Sau khi được duyệt, mở khách ra sẽ thấy thêm dòng Khách thứ 2 với nút Tải thiệp. Thiệp này ghi đúng tên khách đi kèm và có mã QR riêng, người đó đến trước hay sau khách chính đều check in được. Số thứ tự của khách đi kèm là số của thiệp thêm đuôi, ví dụ khách chính 1004 thì khách thứ 2 là 1004-2; ghi số này lên thiệp giấy của khách đi kèm."],
           ["Gửi duyệt", "Kiểm tra lại rồi bấm Gửi duyệt trên từng khách, hoặc Gửi duyệt tất cả. Nháp sai thì bấm Xóa nháp."],
           ["Chờ BTC", "BTC duyệt xong khách chuyển sang Đã phát hành thiệp, lúc đó mới gửi thiệp được."],
         ],
@@ -80,6 +84,7 @@ const HUONG_DAN: VaiTro[] = [
         tieuDe: "Mỗi khách đã phát hành thiệp đi qua 3 bước: gửi thiệp online, gửi thiệp giấy, xác nhận tham dự",
         buoc: [
           ["Gửi thiệp online", "Bấm Tải thiệp để lấy file hình (có sẵn tên khách và mã QR check in), tự gửi cho khách qua Zalo hoặc email > bấm Đã gửi. Khách đi kèm có nút Tải thiệp riêng, thiệp ghi tên và mã QR của người đó."],
+          ["In nhãn thiệp giấy", "In một khách: mở khách > In nhãn, nhãn nằm ở ô đầu tiên của tờ. In nhiều khách: tick chọn các khách > In nhãn thiệp giấy trên thanh thao tác. Trên trang in, chọn loại giấy nhãn đang dùng: Tomy No. 100 (tờ A5 in ngang, 8 nhãn 96 x 37 mm) hoặc Tomy No. 136 (tờ A4 in dọc, 24 nhãn 70 x 35 mm); máy sẽ nhớ loại đã chọn. Tờ nhãn dùng dở thì chọn ô bắt đầu là ô còn trống đầu tiên. Để tiết kiệm nhãn, các khách cùng công ty (và khách đi kèm) chỉ in một nhãn cho khách đầu tiên, thiệp của những người còn lại bỏ chung phong bì; cần mỗi thiệp một nhãn thì bỏ tick ô Mỗi công ty chỉ in một nhãn. Trong hộp thoại in chọn đúng khổ giấy và hướng giấy ghi trên trang, lề Không có, tỷ lệ 100%."],
           ["Gửi thiệp giấy", "Gửi thiệp giấy cho khách xong thì bấm Đã gửi thiệp giấy."],
           ["Khách tự xác nhận", "Khách quét mã QR trên thiệp thì mở ra trang thiệp, ở đó khách bấm Tôi sẽ tham dự hoặc Tôi không tham dự được. Mỗi người trên thiệp trả lời cho riêng mình. Kết quả hiện ngay trong danh sách của bạn, dòng Khách tự trả lời trên thiệp."],
           ["Xác nhận thay khách", "Khách báo qua điện thoại hoặc Zalo thì bạn xác nhận giúp: Xác nhận thay khách > chọn số người > Tham dự hoặc Không tham dự. Khách đổi ý thì Đổi xác nhận hoặc Bỏ xác nhận. Lần xác nhận sau cùng (của khách hoặc của bạn) là kết quả đang dùng."],
@@ -91,7 +96,8 @@ const HUONG_DAN: VaiTro[] = [
           ["Tổng quan", "Số thiệp, số công ty, doanh thu dự kiến, thiệp xác nhận, thiệp check in của riêng bạn, kèm danh sách việc cần làm."],
           ["Sửa thông tin", "Khách đang Nháp hoặc Chờ duyệt: mở khách > Sửa thông tin. Thiệp đã duyệt thì không tự sửa được: báo quản lý trả thiệp về nháp, sửa xong gửi duyệt lại. Số thứ tự và mã QR vẫn giữ nguyên."],
           ["Khách không đi được", "Thiệp đã phát hành thì không xóa được, kể cả khi được trả về nháp. Mở khách > Xác nhận thay khách > Không tham dự. Thiệp đó không còn tính vào quota, bạn thêm khách mới thay vào như bình thường (khách mới có số thứ tự và thiệp riêng). Chỉ khách Nháp chưa từng phát hành mới xóa được."],
-          ["Xuất danh sách", "Khách của tôi > Xuất danh sách: tải file CSV (mở bằng Excel) gồm toàn bộ khách bạn phụ trách, kèm số thứ tự thiệp, trạng thái, số thiệp xác nhận và thực tế đến."],
+          ["Xuất danh sách", "Bấm Xuất danh sách ở trang Tổng quan hoặc Khách của tôi: tải file CSV (mở bằng Excel) gồm toàn bộ khách bạn phụ trách, kèm số thứ tự thiệp, trạng thái, số thiệp xác nhận và thực tế đến."],
+          ["Lọc theo tiến độ", "Hàng nút trên đầu danh sách lọc khách theo tiến độ: Nháp, Chờ duyệt, Đã phát hành thiệp (mọi thiệp BTC đã duyệt), Cần gửi thiệp (đã duyệt nhưng chưa gửi cho khách), Chờ xác nhận, Đã xác nhận."],
           ["Trên máy tính", "Khách của tôi hiện dạng bảng, bấm vào dòng để xem chi tiết và thao tác."],
         ],
       },
@@ -104,6 +110,34 @@ const HUONG_DAN: VaiTro[] = [
     ],
   },
   {
+    ma: "QL_CHECKIN",
+    ten: "Quản lý check in",
+    moTa: "Theo dõi cửa đón khách: số khách tổng và từng trung tâm, tình hình từng làn lễ tân. Chỉ xem số liệu, không sửa danh sách khách.",
+    muc: [
+      {
+        tieuDe: "Trang Giám sát check in",
+        buoc: [
+          ["Số tổng", "Hàng trên cùng: thiệp đã mời, đã xác nhận tham dự, đã check in, số đã xác nhận mà chưa đến, và số lượt check in trong 15 phút gần nhất."],
+          ["Theo trung tâm", "Bảng Theo trung tâm: mỗi trung tâm mời bao nhiêu thiệp, bao nhiêu đã xác nhận, bao nhiêu đã check in, còn bao nhiêu chưa đến."],
+          ["Các làn lễ tân", "Mỗi làn một ô: tổng số lượt, lượt trong 15 phút gần nhất, bao nhiêu lượt quét QR, bao nhiêu nhập tay, bao nhiêu lượt trùng hoặc lỗi, lễ tân nào đang đứng làn đó và lần quét gần nhất lúc mấy giờ."],
+          ["Xem riêng một làn", "Bấm vào ô của làn: danh sách Check in gần đây bên dưới chỉ còn các lượt của làn đó. Bấm Xem mọi làn để bỏ lọc."],
+          ["Tự cập nhật", "Trang tự cập nhật mỗi 10 giây. Bấm Tạm dừng khi cần đọc kỹ, Cập nhật ngay khi muốn xem số mới nhất."],
+        ],
+      },
+      {
+        tieuDe: "Khi cần hỗ trợ cửa",
+        buoc: [
+          ["Tự check in giúp", "Bấm Mở app check in để quét QR, nhập số thứ tự hoặc tìm tên khách như một lễ tân, ví dụ khi đứng ở Quầy hỗ trợ."],
+          ["Làn chậm hoặc nhiều lỗi", "Làn có nhiều lượt Trùng, lỗi hoặc đứng yên lâu trong khi làn khác vẫn chạy: xuống kiểm tra mạng và máy của lễ tân làn đó."],
+        ],
+      },
+    ],
+    luuY: [
+      "Một lượt là một lần check in thành công. Khách chính và khách đi kèm quét mã riêng thì tính 2 lượt; số ở hàng Đã check in đếm theo số người thực tế đến.",
+      "Trang Giám sát không hiện số điện thoại hay doanh thu. Vai trò này không vào được Quản trị BTC và Cổng Sales, không sửa được dữ liệu khách; chỉ check in được qua app check in như lễ tân.",
+    ],
+  },
+  {
     ma: "LE_TAN",
     ten: "Lễ tân",
     moTa: "Đón khách tại cửa: check in mỗi thiệp một lần, ghi số người thực tế đến.",
@@ -113,6 +147,7 @@ const HUONG_DAN: VaiTro[] = [
         buoc: [
           ["Vào ca", "Đăng nhập > chọn làn phụ trách."],
           ["Quét QR", "Tab Quét QR > Bật camera > hướng vào QR trên thiệp online ở điện thoại của khách. Dùng được trên iPhone (Safari, Chrome) và Android. Mở app bằng trình duyệt, không mở link trong Zalo hay Facebook."],
+          ["Số của khách đi kèm", "Khách đi kèm có số riêng dạng 1004-2. Gõ 1004-2 (bàn phím số không có dấu gạch thì gõ 1004.2 hoặc 1004,2) để check in đúng người đó. Gõ 1004 là check in cả thiệp, mặc định đủ số người."],
           ["Nhập số", "Tab Nhập số > gõ số thứ tự trên thiệp > Check in. Dùng khi khách mang thiệp giấy (chỉ có số thứ tự, không có QR), QR mờ, màn hình khách quá tối hoặc camera chưa được cho phép."],
           ["Tìm tên", "Tab Tìm tên / SĐT > gõ tên khách, tên công ty hoặc SĐT > chọn khách."],
           ["Số người thực tế", "Trên thẻ kết quả, bấm + hoặc − nếu khách đi nhiều hoặc ít người hơn số đã xác nhận."],

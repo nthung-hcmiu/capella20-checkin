@@ -6,12 +6,12 @@ import { StatusBadge } from "./StatusBadge";
 import { ChipLichSu } from "./ChipLichSu";
 import { HopChon, HopChonTatCa, ThanhHangLoat } from "./ThanhHangLoat";
 import type { LichSu } from "@/lib/lichSu";
-import { moTaChoSales, moTaKhachTrung, moTaTrung, type CongTySales, type KhachTrung } from "@/lib/congTy";
+import { canThiepGiay, moTaChoSales, moTaKhachTrung, moTaTrung, type CongTySales, type KhachTrung } from "@/lib/congTy";
 import { FormKhach, OThongTin, SoNguoiDiCung, docDiCungForm, docThem } from "./FormKhach";
 import { che4SoCuoi, boDau, dinhDangGio, hienTien } from "@/lib/format";
 import { taoKhach, danhDauDaMoi, datThiepGiay, xacNhanKhach, guiDuyet, xoaNhap } from "@/lib/actions";
-import { DANH_XUNG, LINH_VUC, NHAN_TRUONG, PHAN_LOAI_KHACH, docDiCung, moTaDiCung, tenGoi, thieuThongTinMoi, type ThongTinThem } from "@/lib/khach";
-import { CHUA_PHAT_HANH, DUOC_XAC_NHAN, NHAN_CANH_BAO, TRANG_THAI } from "@/lib/constants";
+import { DANH_XUNG, LINH_VUC, NHAN_TRUONG, PHAN_LOAI_KHACH, docDiCung, moTaDiCung, soThiep, tenGoi, thieuThongTinMoi, type ThongTinThem } from "@/lib/khach";
+import { CHUA_PHAT_HANH, DA_PHAT_HANH_VE, DUOC_XAC_NHAN, NHAN_CANH_BAO, TRANG_THAI } from "@/lib/constants";
 
 export interface SalesGuest {
   id: string;
@@ -58,6 +58,8 @@ const NHOM = [
   { key: "tatCa", nhan: "Tất cả", tt: null as string[] | null },
   { key: "nhap", nhan: "Nháp", tt: [TRANG_THAI.NHAP] as string[] },
   { key: "choDuyet", nhan: "Chờ duyệt", tt: [TRANG_THAI.CHO_DUYET] as string[] },
+  // Moi thiep da duoc BTC duyet, du da gui cho khach hay chua, da xac nhan hay chua
+  { key: "daPhatHanh", nhan: "Đã phát hành thiệp", tt: DA_PHAT_HANH_VE },
   { key: "canGui", nhan: "Cần gửi thiệp", tt: [TRANG_THAI.DA_PHAT_HANH] as string[] },
   { key: "choXN", nhan: "Chờ xác nhận", tt: [TRANG_THAI.DA_MOI] as string[] },
   { key: "daXN", nhan: "Đã xác nhận", tt: [TRANG_THAI.THAM_DU, TRANG_THAI.KHONG_THAM_DU, TRANG_THAI.DA_CHECKIN, TRANG_THAI.VANG_MAT] as string[] },
@@ -91,7 +93,14 @@ export function SalesPortal({
       (g) =>
         (!tt || tt.includes(g.trangThai)) &&
         (!trung || (trung === "khac" ? trungSalesKhac(g) : trungCuaToi(g))) &&
-        (!s || boDau(g.hoTen).includes(s) || boDau(g.congTy || "").includes(s) || (g.sdt || "").includes(q.trim()) || String(g.soThuTu).includes(q.trim()))
+        (!s ||
+          boDau(g.hoTen).includes(s) ||
+          // Ten khach di kem nam trong khachDiCung; so cua khach di kem co duoi (1004-2) thi tim theo so cua thiep
+          boDau(moTaDiCung(g.khachDiCung)).includes(s) ||
+          (/^\d{3,5}[-.]\d{1,2}$/.test(q.trim()) && String(g.soThuTu) === q.trim().split(/[-.]/)[0]) ||
+          boDau(g.congTy || "").includes(s) ||
+          (g.sdt || "").includes(q.trim()) ||
+          String(g.soThuTu).includes(q.trim()))
     );
   }, [guests, q, nhom, trung]);
   const loc = { q, setQ, nhom, setNhom, trung, setTrung };
@@ -257,11 +266,9 @@ function MayTinh({ guests, ds, venues, venuesSua, loc }: ViewProps) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {guests.length > 0 && (
-            <a href="/api/xuat?cuaToi=1" className="btn-ghost">
-              Xuất danh sách
-            </a>
-          )}
+          <a href="/api/xuat?cuaToi=1" className="btn-ghost">
+            Xuất danh sách
+          </a>
           <Link href="/sales/nhap" className="btn-ghost">
             Nhập từ Excel
           </Link>
@@ -286,7 +293,7 @@ function MayTinh({ guests, ds, venues, venuesSua, loc }: ViewProps) {
         <ChipTrung guests={guests} loc={loc} />
       </div>
 
-      <ThanhHangLoat ids={[...chon]} laSales onXong={() => setChon(new Set())} />
+      <ThanhHangLoat ids={[...chon]} soThuTu={guests.filter((g) => chon.has(g.id)).map((g) => g.soThuTu)} laSales onXong={() => setChon(new Set())} />
 
       <div className="card overflow-hidden">
         <table className="w-full text-sm">
@@ -379,7 +386,11 @@ function DongMayTinh({
           {daPhatHanh ? (
             <div className="space-y-0.5">
               <div className={daGuiOnline ? "text-sage" : "text-ink-muted"}>{daGuiOnline ? "✓" : "○"} Online</div>
-              <div className={g.daGuiThiepGiay ? "text-sage" : "text-ink-muted"}>{g.daGuiThiepGiay ? "✓" : "○"} Giấy</div>
+              {canThiepGiay(g) ? (
+                <div className={g.daGuiThiepGiay ? "text-sage" : "text-ink-muted"}>{g.daGuiThiepGiay ? "✓" : "○"} Giấy</div>
+              ) : (
+                <div className="text-ink-muted" title="Khách nội bộ Capella Holdings chỉ dùng thiệp online">Giấy: không cần</div>
+              )}
             </div>
           ) : (
             <span className="text-ink-muted">-</span>
@@ -574,19 +585,32 @@ function HanhDong({ g, venuesSua }: { g: SalesGuest; venuesSua: { id: string; te
       {/* Thiep rieng cua tung khach di kem: ghi dung ten nguoi do, ma QR rieng */}
       {dsDiKem.map((x) => (
         <div key={x.k} className="flex flex-wrap items-center gap-2">
-          <span className="w-24 shrink-0 text-xs text-ink-muted">Khách thứ {x.k}</span>
+          <span className="w-24 shrink-0 text-xs text-ink-muted" title="Số thứ tự của khách đi kèm: số của thiệp thêm đuôi thứ tự">
+            Khách thứ {x.k} <span className="font-mono">{soThiep(g.soThuTu, x.k)}</span>
+          </span>
           <a href={`/api/thiep-anh/${g.maBiMat}?k=${x.k}&tai=1`} download={`thiep-capella20-${g.soThuTu}-khach-${x.k}.jpg`} className="btn-brand btn-sm">
             Tải thiệp {[x.danhXung, x.hoTen].filter(Boolean).join(" ")}
           </a>
         </div>
       ))}
-      {/* 2. Thiep giay: chi xac nhan da gui */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={`w-24 shrink-0 text-xs ${g.daGuiThiepGiay ? "text-sage" : "text-ink-muted"}`}>{g.daGuiThiepGiay ? "✓ " : ""}Thiệp giấy</span>
-        <button className={g.daGuiThiepGiay ? "btn-ghost btn-sm" : "btn-ink btn-sm"} disabled={pending} onClick={() => start(() => void datThiepGiay(g.id, !g.daGuiThiepGiay))}>
-          {g.daGuiThiepGiay ? "Bỏ đánh dấu đã gửi" : "Đã gửi thiệp giấy"}
-        </button>
-      </div>
+      {/* 2. Thiep giay: chi xac nhan da gui. Khach noi bo Capella Holdings khong can thiep giay */}
+      {canThiepGiay(g) ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`w-24 shrink-0 text-xs ${g.daGuiThiepGiay ? "text-sage" : "text-ink-muted"}`}>{g.daGuiThiepGiay ? "✓ " : ""}Thiệp giấy</span>
+          <button className={g.daGuiThiepGiay ? "btn-ghost btn-sm" : "btn-ink btn-sm"} disabled={pending} onClick={() => start(() => void datThiepGiay(g.id, !g.daGuiThiepGiay))}>
+            {g.daGuiThiepGiay ? "Bỏ đánh dấu đã gửi" : "Đã gửi thiệp giấy"}
+          </button>
+          {/* Nhan dan ngoai thiep giay: mo trang in, mac dinh o dau tien cua to nhan */}
+          <a href={`/in-nhan?so=${g.soThuTu}`} target="_blank" rel="noopener" className="btn-ghost btn-sm">
+            In nhãn
+          </a>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="w-24 shrink-0 text-xs text-ink-muted">Thiệp giấy</span>
+          <span className="text-xs text-ink-muted">Khách nội bộ Capella Holdings, không cần thiệp giấy. Chỉ gửi thiệp online.</span>
+        </div>
+      )}
       {/* 3. Xac nhan */}
       {duocXN && (
         <div className="flex flex-wrap items-center gap-2">
