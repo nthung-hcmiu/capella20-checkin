@@ -558,7 +558,18 @@ function KetQuaCard({ kq, onDong }: { kq: KetQua; onDong: () => void }) {
               kq.guest.diCung && <div className="mt-1.5 text-sm text-ink-soft">Cùng: {kq.guest.diCung}</div>
             )}
             <div className="mt-2 text-sm text-ink-muted">
-              <span className="font-mono">{kq.nguoiQuet?.so || kq.guest.soThuTu}</span> · {kq.guest.venue}
+              Số thứ tự <span className="font-mono text-ink">{kq.nguoiQuet?.so || kq.guest.soThuTu}</span>
+            </div>
+            {/* Khach cua don vi nao, sales nao phu trach: le tan biet ngay can bao ai */}
+            <div className="mt-3 grid grid-cols-2 divide-x divide-ivory-deep rounded-xl border border-ivory-deep bg-ivory/60 text-left" data-phu-trach>
+              <div className="min-w-0 px-3 py-2">
+                <div className="text-[10px] font-medium uppercase tracking-wider text-ink-muted">Đơn vị</div>
+                <div className="mt-0.5 break-words text-sm font-semibold leading-snug text-ink">{kq.guest.venue || "Chưa rõ"}</div>
+              </div>
+              <div className="min-w-0 px-3 py-2">
+                <div className="text-[10px] font-medium uppercase tracking-wider text-ink-muted">Sales phụ trách</div>
+                <div className="mt-0.5 break-words text-sm font-semibold leading-snug text-ink">{kq.guest.salesOwner || "Chưa rõ"}</div>
+              </div>
             </div>
             {kq.guest.trangThai === "DA_CHECKIN" && <SoNguoiDen g={kq.guest} />}
             {kq.canhBao && <div className="mt-4 rounded-xl bg-brand/10 px-3 py-2 text-xs text-brand-deep">{kq.canhBao}</div>}

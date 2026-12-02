@@ -159,6 +159,7 @@ const HUONG_DAN: VaiTro[] = [
           ["Xanh", "Check in thành công. Mời khách vào. Một tiếng bíp ngắn. Màn hình tự quay lại sau khoảng 2,5 giây."],
           ["Vàng", "Mã này đã check in rồi. Kiểm tra lại với khách, chuyển quầy hỗ trợ nếu cần. Hai tiếng bíp. Màn hình tự quay lại sau khoảng 4 giây."],
           ["Đỏ", "Không tìm thấy mã hoặc thiệp đã hủy. Chuyển quầy hỗ trợ. Một tiếng dài và trầm. Màn hình tự quay lại sau khoảng 4 giây."],
+          ["Đơn vị và sales", "Thẻ kết quả ghi khách thuộc đơn vị nào và sales nào phụ trách. Cần hỗ trợ thì báo đúng sales đó."],
           ["Dải VIP", "Khách VIP có dải vàng chữ VIP và viền vàng quanh thẻ kết quả. Thẻ ghi tên sales phụ trách: báo sales đó ra hỗ trợ đón khách."],
           ["Âm báo và rung", "Bấm Âm báo ở thanh trên cùng để bật hoặc tắt tiếng. Nhớ bật chuông và tăng âm lượng của máy. Máy Android có rung kèm theo; iPhone không rung trên trình duyệt nên chỉ có tiếng."],
           ["Có dòng cảnh báo", "Khách chưa được sales xác nhận hoặc đã báo không tham dự. Làm theo quy định BTC, báo sales phụ trách."],
