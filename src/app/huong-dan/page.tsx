@@ -101,6 +101,16 @@ const HUONG_DAN: VaiTro[] = [
           ["Trên máy tính", "Khách của tôi hiện dạng bảng, bấm vào dòng để xem chi tiết và thao tác."],
         ],
       },
+      {
+        tieuDe: "Đêm sự kiện: nhận báo khách tới",
+        buoc: [
+          ["Mở sẵn Cổng Sales", "Trước giờ đón khách, đăng nhập Cổng Sales trên điện thoại và giữ trang mở. Dòng trên cùng ghi Đang chờ báo khách tới là đang hoạt động."],
+          ["Bật chuông", "Bấm Thử chuông một lần để nghe tiếng báo. Bật chuông và tăng âm lượng của máy. Máy Android có rung kèm theo; iPhone chỉ có tiếng."],
+          ["Giữ màn hình sáng", "Bấm Giữ màn hình sáng để máy không tự tắt màn hình. Khóa máy hoặc chuyển sang ứng dụng khác thì không nhận được báo cho đến khi mở lại trang."],
+          ["Khi khách tới", "Lễ tân check in khách của bạn thì trong khoảng 10 giây màn hình hiện thẻ Khách đã tới: tên khách, công ty, làn check in và giờ. Ra đúng làn đó đón khách."],
+          ["Bấm Đã biết", "Bấm Đã biết, tôi ra đón để tắt chuông. Chưa bấm thì chuông nhắc lại mỗi 15 giây. Mở trang trễ vẫn thấy đủ các khách đã tới mà bạn chưa xem."],
+        ],
+      },
     ],
     luuY: [
       "Khách tự xác nhận được trên trang thiệp (mở bằng cách quét mã QR trên thiệp). Khách nào chưa trả lời thì sales hỏi rồi xác nhận thay trên app.",
@@ -159,7 +169,7 @@ const HUONG_DAN: VaiTro[] = [
           ["Xanh", "Check in thành công. Mời khách vào. Một tiếng bíp ngắn. Màn hình tự quay lại sau khoảng 2,5 giây."],
           ["Vàng", "Mã này đã check in rồi. Kiểm tra lại với khách, chuyển quầy hỗ trợ nếu cần. Hai tiếng bíp. Màn hình tự quay lại sau khoảng 4 giây."],
           ["Đỏ", "Không tìm thấy mã hoặc thiệp đã hủy. Chuyển quầy hỗ trợ. Một tiếng dài và trầm. Màn hình tự quay lại sau khoảng 4 giây."],
-          ["Đơn vị và sales", "Thẻ kết quả ghi khách thuộc đơn vị nào và sales nào phụ trách. Cần hỗ trợ thì báo đúng sales đó."],
+          ["Đơn vị và sales", "Thẻ kết quả ghi khách thuộc đơn vị nào và sales nào phụ trách. Sales đang mở Cổng Sales sẽ tự nhận được báo khách tới; nếu chưa thấy sales ra thì gọi đúng sales đó."],
           ["Dải VIP", "Khách VIP có dải vàng chữ VIP và viền vàng quanh thẻ kết quả. Thẻ ghi tên sales phụ trách: báo sales đó ra hỗ trợ đón khách."],
           ["Âm báo và rung", "Bấm Âm báo ở thanh trên cùng để bật hoặc tắt tiếng. Nhớ bật chuông và tăng âm lượng của máy. Máy Android có rung kèm theo; iPhone không rung trên trình duyệt nên chỉ có tiếng."],
           ["Có dòng cảnh báo", "Khách chưa được sales xác nhận hoặc đã báo không tham dự. Làm theo quy định BTC, báo sales phụ trách."],

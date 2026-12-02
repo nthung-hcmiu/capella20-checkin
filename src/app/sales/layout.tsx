@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { SalesNav } from "@/components/SalesNav";
 import { UserBar } from "@/components/UserBar";
+import { BaoKhachDen } from "@/components/BaoKhachDen";
 import { yeuCauTrang } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,8 @@ export default async function SalesLayout({ children }: { children: React.ReactN
           </div>
         </div>
       </header>
+      {/* Bao khach cua sales vua check in, co mat tren moi trang cua Cong Sales */}
+      <BaoKhachDen username={u.username} />
       <main className="mx-auto max-w-md px-4 py-5 lg:max-w-6xl lg:px-5 lg:py-7">{children}</main>
     </div>
   );
