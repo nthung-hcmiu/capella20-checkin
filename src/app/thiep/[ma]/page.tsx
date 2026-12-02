@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { congTyKhacTen } from "@/lib/thiepDoan";
 import QRCode from "qrcode";
 import { Brand } from "@/components/Brand";
 import { prisma } from "@/lib/db";
@@ -79,7 +80,7 @@ export default async function ThiepPage({ params, searchParams }: { params: { ma
       k={k}
       ten={tenGoi(nguoiMoi)}
       chucVu={chucVuMoi || null}
-      congTy={guest.congTy}
+      congTy={congTyKhacTen(guest.hoTen, guest.congTy)}
       soThuTu={guest.soThuTu}
       qrSvg={qrSvg}
       duocXacNhan={DUOC_XAC_NHAN.includes(guest.trangThai)}

@@ -4,6 +4,7 @@ import { CHUA_PHAT_HANH, TRANG_THAI } from "@/lib/constants";
 import { urlQR } from "@/lib/codes";
 import { khachDiKemThu, tenGoi } from "@/lib/khach";
 import { veThiep } from "@/lib/thiepAnh";
+import { congTyKhacTen } from "@/lib/thiepDoan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest, { params }: { params: { ma: string }
   const anh = await veThiep({
     ten: diKem ? tenGoi({ danhXung: diKem.danhXung || null, hoTen: diKem.hoTen }) : tenGoi(guest),
     chucVu: diKem ? diKem.chucVu : guest.chucVu,
-    congTy: guest.congTy,
+    congTy: congTyKhacTen(guest.hoTen, guest.congTy),
     noiDungQR: urlQR(guest.maBiMat, undefined, k),
   });
 

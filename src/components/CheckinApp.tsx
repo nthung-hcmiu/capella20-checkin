@@ -551,7 +551,8 @@ function KetQuaCard({ kq, onDong }: { kq: KetQua; onDong: () => void }) {
               {ten}
             </div>
             {chucVu && <div className="mt-1.5 text-base text-ink-soft">{chucVu}</div>}
-            {kq.guest.congTy && <div className="mt-0.5 text-base font-medium text-ink">{kq.guest.congTy}</div>}
+            {/* Thiep doan: ten va cong ty giong nhau, chi hien mot lan */}
+            {kq.guest.congTy && kq.guest.congTy !== kq.guest.hoTen && <div className="mt-0.5 text-base font-medium text-ink">{kq.guest.congTy}</div>}
             {kq.nguoiQuet ? (
               <div className="mt-1.5 text-sm text-ink-soft">Cùng đoàn với {tenGoi(kq.guest)}</div>
             ) : (
