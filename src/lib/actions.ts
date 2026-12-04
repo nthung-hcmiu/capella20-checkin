@@ -267,6 +267,46 @@ export async function boCheckin(id: string): Promise<KetQua> {
   return { ok: true, thongBao: `Đã bỏ check in của ${g.hoTen}. Thiệp về trạng thái ${NHAN_TRANG_THAI[ve] || ve}; khách đến thì check in lại bình thường.` };
 }
 
+// Quan tri check in thay le tan ngay tren Danh sach khach: khach da den ma cua chua ghi nhan, hoac bo sung sau su kien.
+// Ghi nhat ky o lan "Quan tri" de doi soat duoc ai da bo sung.
+const LAN_QUAN_TRI = "Quản trị";
+const soNguoiHopLe = (n: number) => Math.min(20, Math.max(1, Math.floor(Number(n)) || 1));
+
+export async function checkinBoiQuanTri(id: string, soNguoi: number): Promise<KetQua> {
+  const u = await batBuocQuyen(["ADMIN"]);
+  if (!u.quanTri) return { ok: false, thongBao: "Chỉ Quản trị được check in tại đây." };
+  const g = await prisma.guest.findUnique({ where: { id } });
+  if (!g) return { ok: false, thongBao: "Không tìm thấy khách." };
+  if (g.trangThai === TRANG_THAI.DA_HUY) return { ok: false, thongBao: "Thiệp đã hủy, không check in được." };
+  if (g.trangThai === TRANG_THAI.DA_CHECKIN) return { ok: false, thongBao: "Khách này đã check in rồi. Cần đổi số người thì sửa ở ô Số người đến." };
+  const n = soNguoiHopLe(soNguoi);
+  // Cap nhat co dieu kien: le tan vua check in cung luc thi khong ghi de
+  const { count } = await prisma.guest.updateMany({
+    where: { id: g.id, trangThai: { notIn: [TRANG_THAI.DA_CHECKIN, TRANG_THAI.DA_HUY] } },
+    data: { trangThai: TRANG_THAI.DA_CHECKIN, checkinLuc: new Date(), soNguoiDen: n, nguoiDaDen: "1" },
+  });
+  if (!count) {
+    lamTuoi();
+    return { ok: false, thongBao: "Không check in được, trạng thái của khách vừa thay đổi. Tải lại trang rồi thử lại." };
+  }
+  await prisma.checkinLog.create({ data: { guestId: g.id, lan: LAN_QUAN_TRI, leTan: u.hoTen, ketQua: KET_QUA_CHECKIN.THANH_CONG, cach: "THU_CONG" } });
+  lamTuoi();
+  return { ok: true, thongBao: `Đã check in ${g.hoTen}, ${n} người.` };
+}
+
+// Quan tri sua so nguoi thuc te den cua thiep da check in (vd nguoi thu hai den sau ma cua bao trung)
+export async function datSoNguoiDen(id: string, soNguoi: number): Promise<KetQua> {
+  const u = await batBuocQuyen(["ADMIN"]);
+  if (!u.quanTri) return { ok: false, thongBao: "Chỉ Quản trị được sửa số người đến." };
+  const n = soNguoiHopLe(soNguoi);
+  const g = await prisma.guest.findUnique({ where: { id } });
+  if (!g) return { ok: false, thongBao: "Không tìm thấy khách." };
+  const { count } = await prisma.guest.updateMany({ where: { id, trangThai: TRANG_THAI.DA_CHECKIN }, data: { soNguoiDen: n } });
+  lamTuoi();
+  if (!count) return { ok: false, thongBao: "Khách này chưa check in." };
+  return { ok: true, thongBao: `Đã ghi ${n} người đến cho thiệp ${g.soThuTu} (${g.hoTen}).` };
+}
+
 export async function huyKhach(id: string) {
   const u = await batBuocQuyen(["ADMIN"]);
   await prisma.guest.updateMany({ where: { id, ...locPhamVi(u) }, data: { trangThai: TRANG_THAI.DA_HUY } });

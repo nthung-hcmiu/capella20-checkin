@@ -36,6 +36,7 @@ const HUONG_DAN: VaiTro[] = [
         buoc: [
           ["Đánh thức hệ thống", "15 phút trước giờ đón khách, mở trang /api/health một lần."],
           ["Theo dõi cửa", "Bảng điều khiển cập nhật số thiệp đã check in theo thời gian thực, tách QR và thủ công."],
+          ["Check in thay lễ tân (chỉ Quản trị)", "Khách đã đến mà cửa chưa ghi nhận, hoặc cần bổ sung sau sự kiện: Danh sách khách > bấm vào khách > ô Check in > nhập số người đến > Check in > bấm lần nữa để xác nhận. Giờ check in là lúc bấm nút, lượt này nằm trong nhật ký ở làn Quản trị. Thiệp đã check in mà thiếu người (người thứ hai đến sau, cửa báo trùng): cũng ở chỗ đó, sửa ô Số người đến rồi bấm Lưu."],
           ["Bỏ check in nhầm (chỉ Quản trị)", "Lễ tân check in nhầm khách thì báo Quản trị. Quản trị vào Danh sách khách > tìm và bấm vào khách > Bỏ check in > bấm lần nữa để xác nhận. Thiệp về trạng thái trước khi check in (Tham dự, Đã mời...), số người đến và giờ check in được xóa, khách đến thì check in lại bình thường. Lượt check in nhầm vẫn nằm trong nhật ký nhưng không còn tính vào số lượt."],
         ],
       },

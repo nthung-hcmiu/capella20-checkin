@@ -5,7 +5,7 @@ import Link from "next/link";
 import { StatusBadge } from "./StatusBadge";
 import { DUOC_XAC_NHAN, NHAN_CANH_BAO, NHAN_TRANG_THAI, TRANG_THAI } from "@/lib/constants";
 import { che4SoCuoi, boDau, dinhDangGio, hienTien } from "@/lib/format";
-import { taoKhach, datThiepGiay, xacNhanKhach, guiDuyet, danhDauDaMoi, huyKhach, duyetKhach, xoaKhach, traVeNhap, datVip, boCheckin } from "@/lib/actions";
+import { taoKhach, datThiepGiay, xacNhanKhach, guiDuyet, danhDauDaMoi, huyKhach, duyetKhach, xoaKhach, traVeNhap, datVip, boCheckin, checkinBoiQuanTri, datSoNguoiDen } from "@/lib/actions";
 import { NHAN_TRUONG, TRUONG_CHU, docDiCung, moTaDiCung, soThiep, tenGoi, thieuThongTinMoi, type ThongTinThem } from "@/lib/khach";
 import { ChipLichSu } from "./ChipLichSu";
 import { HopChon, HopChonTatCa, ThanhHangLoat } from "./ThanhHangLoat";
@@ -322,6 +322,8 @@ function Dong({
   const [xacNhanXoa, setXacNhanXoa] = useState(false);
   const [xacNhanBoCI, setXacNhanBoCI] = useState(false);
   const [soXN, setSoXN] = useState(g.soNguoiXacNhan || g.soNguoiMoi);
+  const [soCI, setSoCI] = useState(g.soNguoiDen || g.soNguoiXacNhan || g.soNguoiMoi);
+  const [xacNhanCI, setXacNhanCI] = useState(false);
   const [tb, setTb] = useState<string | null>(null);
 
   const act = (fn: () => Promise<unknown>) =>
@@ -333,6 +335,7 @@ function Dong({
     setMo((v) => !v);
     setXacNhanXoa(false);
     setXacNhanBoCI(false);
+    setXacNhanCI(false);
     setSua(false);
     setTb(null);
   };
@@ -446,6 +449,49 @@ function Dong({
                   {(g.trangThai === TRANG_THAI.THAM_DU || g.trangThai === TRANG_THAI.KHONG_THAM_DU) && (
                     <button className="btn-ghost btn-sm" disabled={pending} onClick={() => act(() => xacNhanKhach(g.id, "DA_MOI"))}>
                       Bỏ xác nhận
+                    </button>
+                  )}
+                </span>
+              )}
+              {/* Quan tri check in thay le tan, hoac sua so nguoi den cua thiep da check in */}
+              {quanTri && g.trangThai !== TRANG_THAI.DA_HUY && (
+                <span data-checkin-qt className="inline-flex items-center gap-1 rounded-full border border-sage/50 bg-white py-0.5 pl-3 pr-0.5">
+                  <span className="text-xs text-ink-muted">{g.trangThai === TRANG_THAI.DA_CHECKIN ? "Số người đến" : "Check in"}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    aria-label="Số người đến"
+                    className="w-10 bg-transparent text-center text-xs outline-none"
+                    value={soCI}
+                    onChange={(e) => {
+                      setSoCI(Math.min(20, Math.max(1, parseInt(e.target.value, 10) || 1)));
+                      setXacNhanCI(false);
+                    }}
+                  />
+                  <span className="pr-1 text-xs text-ink-muted">người</span>
+                  {g.trangThai === TRANG_THAI.DA_CHECKIN ? (
+                    <button className="btn-ink btn-sm" disabled={pending || soCI === g.soNguoiDen} onClick={() => act(() => datSoNguoiDen(g.id, soCI))}>
+                      Lưu
+                    </button>
+                  ) : xacNhanCI ? (
+                    <button
+                      className="rounded-full bg-sage px-3.5 py-1.5 text-xs text-white"
+                      disabled={pending}
+                      onClick={() => {
+                        setXacNhanCI(false);
+                        act(() => checkinBoiQuanTri(g.id, soCI));
+                      }}
+                    >
+                      Bấm lần nữa để check in {soCI} người
+                    </button>
+                  ) : (
+                    <button
+                      className="btn-ink btn-sm"
+                      title="Dùng khi khách đã đến mà cửa chưa ghi nhận. Ghi vào nhật ký ở làn Quản trị."
+                      onClick={() => setXacNhanCI(true)}
+                    >
+                      Check in
                     </button>
                   )}
                 </span>
