@@ -44,6 +44,7 @@ const HUONG_DAN: VaiTro[] = [
         tieuDe: "Sau sự kiện (Quản trị)",
         buoc: [
           ["Thiệp đoàn (chỉ Quản trị)", "Dữ liệu > Thiệp đoàn: phát hành một loạt thiệp ghi tên một tổ chức, không ghi họ tên và chức danh từng người. Nhập tên ghi trên thiệp, số thiệp, đơn vị mời, người phụ trách > Phát hành và tải zip. Mỗi thiệp có số thứ tự và mã QR riêng, check in từng người như thiệp thường. Cần tải lại thì bấm Tải zip ở danh sách bên dưới."],
+          ["Đổi venue của thiệp đã phát hành (chỉ Quản trị)", "Danh sách khách > bấm vào khách > Sửa thông tin > chọn Venue mới > Lưu thay đổi. Làm được cả khi khách đã check in. Số thứ tự và mã QR giữ nguyên (số vẫn nằm trong dải của venue cũ), trạng thái, giờ check in và số người đến không đổi. Mọi báo cáo theo venue tính khách này cho venue mới ngay."],
           ["Chốt vắng mặt", "Dữ liệu > Chốt vắng mặt: khách Tham dự mà không check in chuyển sang Vắng mặt."],
           ["Báo cáo", "Dữ liệu > Tải file CSV, hoặc Danh sách khách > Xuất CSV. Chỉ Quản trị thấy nút này."],
           ["Xuất riêng một đơn vị", "Dữ liệu > Xuất danh sách > chọn đơn vị > Tải file CSV. Hoặc ở Danh sách khách, chọn venue ở bộ lọc rồi bấm nút Xuất CSV (nút sẽ ghi tên venue đang lọc)."],

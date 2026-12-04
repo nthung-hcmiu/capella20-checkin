@@ -345,7 +345,7 @@ export async function danhDauDaMoi(id: string) {
 }
 
 // Sua thong tin khach: BTC, hoac sales cho khach cua minh. Khong doi so thu tu, ma thiep, trang thai.
-// Ve da phat hanh: khong doi venue; sales khong doi so nguoi moi va VIP (BTC da duyet).
+// Ve da phat hanh: chi Quan tri doi venue (giu so thu tu va ma QR); sales khong doi so nguoi moi va VIP (BTC da duyet).
 export async function suaKhach(
   id: string,
   input: {
@@ -388,9 +388,10 @@ export async function suaKhach(
   // Chi Quan tri duoc luu khach con thieu truong bat buoc
   if (thieu && !u.quanTri) return { ok: false, thongBao: `${thieu}.${nhacTaiLai(thieu)}` };
 
-  // Doi venue chi khi chua phat hanh ve: cap so thu tu moi theo dai cua venue moi
+  // Doi venue: thiep chua phat hanh thi ai co quyen sua cung doi duoc; thiep da phat hanh thi chi Quan tri
   let venueId = cu.venueId;
   let soThuTu = cu.soThuTu;
+  let doiVenue = "";
   if (input.venueId && input.venueId !== cu.venueId) {
     if (laSales && u.venueId && input.venueId !== u.venueId) {
       return { ok: false, thongBao: `Tài khoản của bạn chỉ mời khách cho ${u.venueTen || "venue được giao"}.` };
@@ -398,12 +399,19 @@ export async function suaKhach(
     if (u.phamVi && !u.phamVi.includes(input.venueId) && !laSales) {
       return { ok: false, thongBao: "Venue mới nằm ngoài phạm vi bạn được giao." };
     }
-    if (!chuaPhatHanh) return { ok: false, thongBao: "Thiệp đã phát hành, không đổi venue được. Liên hệ BTC." };
-    if (!(await prisma.venue.findUnique({ where: { id: input.venueId } }))) return { ok: false, thongBao: "Venue không hợp lệ." };
-    try {
-      soThuTu = await capSoThuTu(input.venueId);
-    } catch (e: any) {
-      return { ok: false, thongBao: e?.message || "Không cấp được số thứ tự." };
+    // Thiep da phat hanh (ke ca da check in): chi Quan tri doi venue duoc
+    if (!chuaPhatHanh && !u.quanTri) return { ok: false, thongBao: "Thiệp đã phát hành, chỉ Quản trị đổi venue được. Liên hệ Quản trị." };
+    const venueMoi = await prisma.venue.findUnique({ where: { id: input.venueId } });
+    if (!venueMoi) return { ok: false, thongBao: "Venue không hợp lệ." };
+    // Chua phat hanh: cap so moi theo dai cua venue moi. Da phat hanh: giu so thu tu va ma QR vi thiep da gui cho khach.
+    if (chuaPhatHanh) {
+      try {
+        soThuTu = await capSoThuTu(input.venueId);
+      } catch (e: any) {
+        return { ok: false, thongBao: e?.message || "Không cấp được số thứ tự." };
+      }
+    } else {
+      doiVenue = ` Đã chuyển sang ${venueMoi.ten}; số thứ tự ${cu.soThuTu} và mã QR giữ nguyên.`;
     }
     venueId = input.venueId;
   }
@@ -427,7 +435,7 @@ export async function suaKhach(
     },
   });
   lamTuoi();
-  const doiSo = soThuTu !== cu.soThuTu ? ` Số thứ tự mới: ${soThuTu}.` : "";
+  const doiSo = soThuTu !== cu.soThuTu ? ` Số thứ tự mới: ${soThuTu}.` : doiVenue;
   return trung
     ? {
         ok: true,

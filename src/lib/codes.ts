@@ -29,7 +29,8 @@ export async function capSoThuTu(venueId: string): Promise<number> {
   if (!venue) throw new Error("Không tìm thấy venue");
 
   const daDung = await prisma.guest.findMany({
-    where: { venueId, soThuTu: { gte: venue.rangeStart, lte: venue.rangeEnd } },
+    // Khong loc theo venue: khach da doi venue van giu so cu trong dai nay
+    where: { soThuTu: { gte: venue.rangeStart, lte: venue.rangeEnd } },
     select: { soThuTu: true },
     orderBy: { soThuTu: "asc" },
   });

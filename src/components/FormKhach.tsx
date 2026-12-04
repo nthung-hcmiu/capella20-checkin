@@ -180,6 +180,7 @@ export function FormKhach({
   salesTeam,
   laSales = false,
   mienBatBuoc = false,
+  duocDoiVenue = false,
   onXong,
 }: {
   g: KhachSua;
@@ -187,6 +188,7 @@ export function FormKhach({
   salesTeam?: string[];
   laSales?: boolean;
   mienBatBuoc?: boolean;
+  duocDoiVenue?: boolean; // Quan tri: doi venue ca khi thiep da phat hanh hoac da check in
   onXong: () => void;
 }) {
   const [pending, start] = useTransition();
@@ -213,7 +215,9 @@ export function FormKhach({
     <form action={gui} className="mt-3 space-y-4 rounded-xl border border-ivory-deep bg-white p-4" onClick={(e) => e.stopPropagation()}>
       {daPhatHanh && (
         <p className="rounded-lg bg-ivory/70 px-3 py-2 text-xs text-ink-soft">
-          Thiệp đã phát hành: số thứ tự, mã QR và venue giữ nguyên, thiệp đã gửi vẫn dùng được.
+          {duocDoiVenue
+            ? "Thiệp đã phát hành: số thứ tự và mã QR giữ nguyên, thiệp đã gửi vẫn dùng được. Quản trị đổi được venue, kể cả khi khách đã check in; số thứ tự vẫn là số cũ."
+            : "Thiệp đã phát hành: số thứ tự, mã QR và venue giữ nguyên, thiệp đã gửi vẫn dùng được."}
           {laSales ? " Số người mời và VIP do BTC duyệt, muốn đổi thì liên hệ BTC." : ""}
         </p>
       )}
@@ -230,7 +234,7 @@ export function FormKhach({
         </div>
         <div>
           <label className="label">Venue</label>
-          <select name="venueId" className="input" defaultValue={g.venueId} disabled={daPhatHanh}>
+          <select name="venueId" className="input" defaultValue={g.venueId} disabled={daPhatHanh && !duocDoiVenue}>
             {venues.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.ten}

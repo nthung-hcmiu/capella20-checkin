@@ -611,7 +611,7 @@ function Dong({
               </span>
             </div>
             {tb && <div className="mt-3 rounded-xl bg-white px-4 py-2 text-sm text-ink-soft">{tb}</div>}
-            {sua && <FormKhach g={g} venues={venues} salesTeam={salesTeam} mienBatBuoc={quanTri} onXong={() => setSua(false)} />}
+            {sua && <FormKhach g={g} venues={venues} salesTeam={salesTeam} mienBatBuoc={quanTri} duocDoiVenue={quanTri} onXong={() => setSua(false)} />}
           </td>
         </tr>
       )}
